@@ -14,16 +14,27 @@
   {
    "rang": 2,
    "team": "JSG Örtzetal",
-   "spiele": "3",
+   "spiele": "4",
    "s": "3",
    "u": "0",
-   "n": "0",
-   "tore": "56:51",
-   "diff": "+5",
-   "punkte": "6:0"
+   "n": "1",
+   "tore": "77:80",
+   "diff": "-3",
+   "punkte": "6:2"
   },
   {
    "rang": 3,
+   "team": "TSV Wietzendorf",
+   "spiele": "3",
+   "s": "2",
+   "u": "0",
+   "n": "1",
+   "tore": "77:62",
+   "diff": "+15",
+   "punkte": "4:2"
+  },
+  {
+   "rang": 4,
    "team": "TV Jahn Schneverdingen",
    "spiele": "4",
    "s": "2",
@@ -32,17 +43,6 @@
    "tore": "84:68",
    "diff": "+16",
    "punkte": "4:4"
-  },
-  {
-   "rang": 4,
-   "team": "TSV Wietzendorf",
-   "spiele": "2",
-   "s": "1",
-   "u": "0",
-   "n": "1",
-   "tore": "48:41",
-   "diff": "+7",
-   "punkte": "2:2"
   },
   {
    "rang": 5,
@@ -209,7 +209,7 @@
    "location": "6779",
    "heim": "JSG Örtzetal",
    "gast": "TSV Wietzendorf",
-   "erg": "18:25"
+   "erg": "21:29"
   },
   {
    "datum": "12.12.2026",
@@ -568,5 +568,5 @@
    "adresse": "Lutterweg, 29320 Hermannsburg"
   }
  },
- "stand": "2026-11-29T11:11:53+00:00"
+ "stand": "2026-11-29T11:39:07+00:00"
 }

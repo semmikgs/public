@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="logo.jpg">
+<title>Handball-Adventskalender – MTV Schwarmstedt</title>
+<style>
+:root{--red:#c8102e;--red2:#9e0b23;--ink:#1d1d1b;--snow:#fff;--ice:#e9f2fb;--gold:#f5c542}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--red2);color:var(--ink);overflow-x:hidden}
+/* Schnee */
+.snow{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.snow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#fff;opacity:.8;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(30px,105vh)}}
+/* Halle */
+.hall{position:relative;max-width:560px;margin:0 auto}
+.hall svg{display:block;width:100%;height:auto}
+.title{position:absolute;left:0;right:0;top:9%;text-align:center;color:#fff}
+.title small{display:block;font-size:12px;letter-spacing:3px;text-transform:uppercase;opacity:.9}
+.title h1{margin:2px 0 0;font-size:26px;font-weight:800;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+#splash{position:fixed;inset:0;z-index:50;background:var(--red);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#fff;transition:opacity .6s}
+#splash.hide{opacity:0;pointer-events:none}
+#splash{overflow:hidden}
+#splash .spsnow{position:absolute;inset:0;pointer-events:none}
+#splash .spsnow i{position:absolute;top:-10px;border-radius:50%;background:#fff;animation:fall linear infinite}
+#splash .lg{width:min(80vw,340px);height:min(80vw,340px);flex:none;position:relative;z-index:1;animation:pop .7s ease-out}
+#splash .lg img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+#splash p{margin:0;font-size:14px;letter-spacing:3px;text-transform:uppercase;opacity:.9}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.logo{position:absolute;right:4%;top:10%;width:46px;height:46px;border-radius:50%;background:#fff;padding:3px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.logo img{width:100%;height:100%;object-fit:contain;border-radius:50%}
+/* Fortschritt */
+.stars{max-width:560px;margin:-4px auto 0;background:#fff;border-radius:0 0 18px 18px;padding:10px 14px 12px;display:flex;align-items:center;gap:10px;position:relative;z-index:2}
+.stars .lbl{font-size:13px;font-weight:700;color:var(--red);white-space:nowrap}
+.stars .row{display:flex;flex-wrap:wrap;gap:2px;flex:1}
+.stars .row b{font-size:13px;color:#ddd}
+.stars .row b.on{color:var(--gold)}
+/* Trikots */
+main{max-width:560px;margin:0 auto;padding:16px 12px 30px;position:relative;z-index:2}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px}
+.door{position:relative;aspect-ratio:1/1.05;cursor:pointer;transition:transform .2s}
+.door:active{transform:scale(.95)}
+.door svg{width:100%;height:100%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+.door .num{position:absolute;left:0;right:0;top:36%;text-align:center;font-weight:900;font-size:26px;line-height:1}
+.door .type{position:absolute;left:0;right:0;top:64%;text-align:center;font-size:17px;line-height:1}
+.door.locked{opacity:.55}
+
+.door.today{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.door.today::after{content:"HEUTE";position:absolute;left:50%;top:-6px;transform:translateX(-50%);background:var(--gold);color:var(--ink);font-size:9px;font-weight:800;padding:2px 6px;border-radius:6px;letter-spacing:.5px}
+.door .star{position:absolute;right:4%;top:2%;font-size:18px;color:var(--gold);text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.door .late{position:absolute;right:6%;top:4%;font-size:10px;background:#fff;color:#888;border-radius:6px;padding:1px 4px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;margin-top:18px;color:#fff;font-size:12px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+/* Türchen offen (Muster) */
+.ov{position:fixed;inset:0;background:rgba(40,0,8,.6);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:#fff;width:100%;max-width:520px;border-radius:22px 22px 0 0;overflow:hidden;max-height:88dvh;overflow-y:auto}
+@media(min-width:620px){.ov{align-items:center}.sheet{border-radius:22px}}
+.sh-top{background:var(--red);color:#fff;padding:14px 16px 18px;position:relative}
+.sh-top small{font-size:11px;letter-spacing:2px;text-transform:uppercase;opacity:.85}
+.sh-top h2{margin:2px 0 0;font-size:22px}
+.sh-top .x{position:absolute;right:12px;top:10px;background:rgba(255,255,255,.2);border:0;color:#fff;width:32px;height:32px;border-radius:50%;font-size:18px}
+.sh-top::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:20px;background:radial-gradient(circle at 10px 0,var(--red) 10px,transparent 11px) 0 0/20px 20px repeat-x}
+.sh-in{padding:24px 16px 18px}
+.chipt{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;margin-bottom:8px}
+.game{height:230px;border-radius:16px;background:#2a2a2a;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;gap:6px}
+.game b{font-size:40px}
+.game span{font-size:14px;opacity:.8}
+.best{display:flex;gap:8px;margin-top:12px}
+.best div{flex:1;background:#f4f3ef;border-radius:12px;padding:8px 10px;font-size:12px;color:#666}
+.best div b{display:block;font-size:18px;color:var(--ink)}
+.go{width:100%;margin-top:14px;padding:15px;border:0;border-radius:14px;background:var(--red);color:#fff;font-size:17px;font-weight:800}
+
+.ov{display:none}
+.ov.show{display:flex}
+.sh-in{padding:22px 16px 18px}
+.intro{margin:0 0 12px;font-size:15px;line-height:1.45}
+.area{border-radius:16px;background:#f6f2ee;min-height:240px;position:relative;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.area.plain{background:transparent;border-radius:0;overflow:visible}
+.area.dark{background:#2a2a2a;color:#fff}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px;gap:8px}
+.big{font-size:48px;font-weight:900;line-height:1}
+.mid{font-size:20px;font-weight:800}
+.small{font-size:13px;opacity:.8}
+.go{width:100%;margin-top:14px;padding:15px;border:0;border-radius:14px;background:var(--red);color:#fff;font-size:17px;font-weight:800}
+.go.sec{background:#f1ece6;color:var(--ink)}
+.bar{height:6px;background:#e6ded4;border-radius:3px;overflow:hidden;margin:0 0 10px}
+.bar i{display:block;height:100%;background:var(--red);width:100%;transition:width .1s linear}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opt{padding:13px 12px;border-radius:12px;border:2px solid #e6ded4;background:#fff;font-size:16px;font-weight:700;color:var(--ink);text-align:left}
+.opt.ok{background:#dff3df;border-color:#3b8f3b}
+.opt.no{background:#fde2e2;border-color:#c8102e}
+.qhead{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#8a7f74;margin-bottom:6px}
+.qtext{font-size:17px;font-weight:700;line-height:1.35}
+.why{font-size:13px;color:#555;margin-top:8px;min-height:18px}
+.fig svg,.qsvg svg{width:100%;height:auto;display:block}
+.qsvg{background:#fff;border-radius:12px;margin:8px 0;overflow:hidden}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px}
+.tile{aspect-ratio:1;border-radius:12px;background:#fff;border:2px solid #e6ded4;font-size:24px;font-weight:900;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.tile.hit{background:#dff3df;border-color:#3b8f3b;color:#3b8f3b}
+.tile.bad{animation:shake .3s}
+.tile.back{background:var(--red);border-color:var(--red);color:var(--red)}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.letters{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.letters button{width:42px;height:46px;border-radius:10px;border:0;background:var(--red);color:#fff;font-size:20px;font-weight:900}
+.letters button.used{visibility:hidden}
+.slots{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}
+.slots span{width:30px;height:38px;border-bottom:3px solid #c9bfb3;font-size:22px;font-weight:900;display:flex;align-items:flex-end;justify-content:center}
+.cards{display:grid;gap:8px;margin-top:8px}
+.card{padding:12px;border-radius:12px;background:#fff;border:2px solid #e6ded4;font-size:15px;font-weight:600;text-align:left;color:var(--ink)}
+.card.done{background:#dff3df;border-color:#3b8f3b}
+.card .nr{display:inline-block;width:24px;height:24px;border-radius:50%;background:#3b8f3b;color:#fff;text-align:center;line-height:24px;font-size:13px;margin-right:8px}
+.res{text-align:center;padding:10px 0}
+.res .star{font-size:60px;color:var(--gold);text-shadow:0 2px 4px rgba(0,0,0,.2);animation:pop .6s}
+.res h3{margin:6px 0;font-size:22px}
+.res p{margin:4px 0;color:#555}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pad button{padding:14px;border-radius:12px;border:0;background:#2a2a2a;color:#fff;font-size:26px;font-weight:900}
+.counter{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:12px}
+.counter button{width:56px;height:56px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:30px;font-weight:900}
+.counter b{font-size:44px;min-width:70px;text-align:center}
+.finale{max-width:560px;margin:18px auto 0;background:#fff;border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;position:relative;z-index:2}
+.finale .ic{font-size:40px}
+.finale b{font-size:17px;display:block}
+.finale span{font-size:13px;color:#666}
+.finale.locked{opacity:.7}
+.note{max-width:560px;margin:12px auto 0;background:#fff3cd;color:#5a4300;border-radius:12px;padding:10px 14px;font-size:13px;position:relative;z-index:2}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#1d1d1b;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;transition:opacity .3s;opacity:0;pointer-events:none}
+.door .late{position:absolute;right:2%;top:2%;font-size:9px;font-weight:800;background:#fff;color:#888;border-radius:6px;padding:1px 4px}
+.door .check{position:absolute;left:0;right:0;bottom:14%;text-align:center;font-size:12px;font-weight:900}
+</style>
+</head>
+<body>
+<div id="splash"><div class="spsnow" id="spsnow"></div><div class="lg"><img src="logo_frei.png" alt="MTV Schwarmstedt Handball"></div><p>Adventskalender</p></div>
+<div class="snow" id="snow"></div>
+<div class="hall">
+<svg viewBox="0 0 560 330" xmlns="http://www.w3.org/2000/svg">
+  <!-- Wand -->
+  <rect width="560" height="330" fill="#c8102e"/>
+  
+  <!-- Fenster mit Nacht und Schnee -->
+  <g fill="#1d2b4a" stroke="#fff" stroke-width="4">
+    <rect x="30" y="92" width="90" height="60" rx="4"/><rect x="440" y="92" width="90" height="60" rx="4"/>
+  </g>
+  <g fill="#fff"><circle cx="50" cy="110" r="2"/><circle cx="80" cy="128" r="2.5"/><circle cx="100" cy="104" r="1.8"/><circle cx="64" cy="140" r="1.6"/>
+    <circle cx="460" cy="114" r="2"/><circle cx="500" cy="104" r="2.4"/><circle cx="512" cy="136" r="1.8"/><circle cx="476" cy="140" r="2"/></g>
+  <path d="M30,146 Q55,138 75,146 T120,146 L120,152 L30,152Z M440,146 Q465,138 485,146 T530,146 L530,152 L440,152Z" fill="#fff"/>
+  <!-- Lichterkette -->
+  <path d="M0,14 Q70,30 140,14 T280,14 T420,14 T560,14" fill="none" stroke="#2c5e2e" stroke-width="3"/>
+  <g><circle cx="35" cy="22" r="5" fill="#f5c542"/><circle cx="105" cy="24" r="5" fill="#fff"/><circle cx="175" cy="22" r="5" fill="#f5c542"/><circle cx="245" cy="24" r="5" fill="#fff"/><circle cx="315" cy="22" r="5" fill="#f5c542"/><circle cx="385" cy="24" r="5" fill="#fff"/><circle cx="455" cy="22" r="5" fill="#f5c542"/><circle cx="525" cy="24" r="5" fill="#fff"/></g>
+  <!-- Hallenboden -->
+  <polygon points="0,200 560,200 560,330 0,330" fill="#e9d2b0"/>
+  <polygon points="0,200 560,200 560,206 0,206" fill="#d9bf98"/>
+  <!-- Linien: Torraum + 9m -->
+  <path d="M150,212 Q150,282 280,282 Q410,282 410,212" fill="none" stroke="#fff" stroke-width="5"/>
+  <path d="M85,212 Q85,320 280,320 Q475,320 475,212" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="14 10"/>
+  <line x1="0" y1="212" x2="560" y2="212" stroke="#fff" stroke-width="4"/>
+  <!-- Tor -->
+  <g>
+    <rect x="215" y="150" width="130" height="62" fill="none" stroke="#c8102e" stroke-width="8"/>
+    <rect x="215" y="150" width="130" height="62" fill="none" stroke="#fff" stroke-width="8" stroke-dasharray="12 12"/>
+    <g stroke="#ffffff" stroke-opacity=".5" stroke-width="1.2">
+      <path d="M225,156 L225,208 M240,156 L240,208 M255,156 L255,208 M270,156 L270,208 M285,156 L285,208 M300,156 L300,208 M315,156 L315,208 M330,156 L330,208"/>
+      <path d="M219,166 L341,166 M219,180 L341,180 M219,194 L341,194"/>
+    </g>
+    <!-- Schnee auf dem Tor -->
+    <path d="M211,148 Q230,138 250,147 Q275,136 300,147 Q325,138 349,148 L349,152 L211,152Z" fill="#fff"/>
+    <!-- Mütze auf dem Tor -->
+    <path d="M322,146 L342,122 L350,146Z" fill="#c8102e" stroke="#fff" stroke-width="2"/><circle cx="342" cy="121" r="5" fill="#fff"/><rect x="318" y="142" width="36" height="8" rx="4" fill="#fff"/>
+  </g>
+  <!-- Ball -->
+  <g transform="translate(390,268)"><circle r="22" fill="#f5c542" stroke="#9a7200" stroke-width="3"/><path d="M-20,-6 Q0,6 20,-6 M-8,-20 Q4,0 -8,20 M8,-20 Q18,0 12,18" fill="none" stroke="#9a7200" stroke-width="2.5"/></g>
+  <!-- Tannenbaum -->
+  <g transform="translate(70,190)"><polygon points="0,-70 -34,0 34,0" fill="#2c5e2e"/><polygon points="0,-90 -24,-40 24,-40" fill="#3a7a3c"/><rect x="-6" y="0" width="12" height="14" fill="#7a4a24"/><text x="0" y="-86" font-size="18" text-anchor="middle" fill="#f5c542">★</text><circle cx="-12" cy="-20" r="4" fill="#c8102e"/><circle cx="14" cy="-34" r="4" fill="#fff"/><circle cx="8" cy="-10" r="4" fill="#f5c542"/></g>
+</svg>
+<div class="title"><small>Handball</small><h1>Adventskalender</h1><small style="letter-spacing:1px;margin-top:2px">MTV Schwarmstedt · mD</small></div>
+</div>
+<div class="stars"><span class="lbl" id="starlbl">★ 0 / 24</span><div class="row" id="stars"></div></div>
+<div class="note" id="note">🎄 Der Kalender startet am 1. Dezember – dann öffnet sich jeden Tag ein Türchen!</div>
+<div class="note" id="testnote" style="display:none"></div>
+<main>
+  <div class="grid" id="grid"></div>
+  <div class="finale" id="finale"></div>
+  <div class="legend"><span>🏃 Bewegung</span><span>❓ Quiz</span><span>⚡ Reaktion</span><span>🧩 Rätsel</span></div>
+  <div class="legend" style="opacity:.8;margin-top:8px">★ = am richtigen Tag geöffnet (+20 Punkte) · jedes Türchen bis 100 Punkte, dein Bestwert zählt · Torwand-Treffer je 25 Punkte</div>
+</main>
+<div class="ov" id="ov"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ================= Grundlagen ================= */
+const $=s=>document.querySelector(s);
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function toast(t){const d=$('#toast');d.textContent=t;d.style.opacity=1;clearTimeout(d._t);d._t=setTimeout(()=>d.style.opacity=0,1900)}
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+
+/* Datum: Türchen öffnen sich nur nach echtem Datum */
+const qp=new URLSearchParams(location.search);
+const TEST=false; // Testmodus (?tag=N) deaktiviert
+const now=new Date();
+function calcToday(){const n=new Date();
+  if(TEST) return Math.max(0,Math.min(31,+qp.get('tag')||0));
+  if(n.getMonth()===11) return n.getDate();
+  if(n.getMonth()===0) return 99; // nach Weihnachten: alles offen, keine Sterne mehr
+  return 0;}
+let TODAY=calcToday();
+const KEY=TEST?'mtv_advent_test':'mtv_advent_'+(now.getMonth()===0?now.getFullYear()-1:now.getFullYear());
+let S;try{S=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){S={}}
+S.d=S.d||{};S.best=S.best||{};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const starCount=()=>Object.values(S.d).filter(x=>x.star).length;
+
+/* ================= Strichfiguren ================= */
+const B='#1d1d1b',AR='#c8102e';
+function L(a,b,w){return `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${B}" stroke-width="${w||5}" stroke-linecap="round"/>`}
+function figInner(p){let s='';
+  [[p.h,p.kL,p.fL],[p.h,p.kR,p.fR],[p.s,p.eL,p.hL],[p.s,p.eR,p.hR]].forEach(c=>{if(c[1]&&c[2]){s+=L(c[0],c[1]);s+=L(c[1],c[2]);}});
+  s+=L(p.s,p.h,6);
+  s+=`<circle cx="${p.hd[0].toFixed(1)}" cy="${p.hd[1].toFixed(1)}" r="9" fill="#fff" stroke="${B}" stroke-width="4"/>`;
+  if(p.ball) s+=`<circle cx="${p.ball[0].toFixed(1)}" cy="${p.ball[1].toFixed(1)}" r="8" fill="#f5c542" stroke="#9a7200" stroke-width="2"/>`;
+  if(p.txt) s+=`<text x="${p.txt[0]}" y="${p.txt[1]}" font-size="16" font-weight="900" fill="${AR}" font-family="sans-serif">${p.txt[2]}</text>`;
+  return s;}
+const mat=`<rect x="10" y="147" width="180" height="5" rx="2" fill="#d9e7d0"/>`;
+function svgShell(pre){return `<svg viewBox="0 0 200 160" xmlns="http://www.w3.org/2000/svg"><line x1="5" y1="150" x2="195" y2="150" stroke="#cfccc2" stroke-width="2"/>${pre||''}<g class="fg"></g></svg>`}
+const TRANS=600;
+function mix(p,q,t){const r={},ks=new Set([...Object.keys(p),...Object.keys(q)]);
+  ks.forEach(k=>{const a=p[k],b=q[k];
+    if(a&&b&&typeof a[0]==='number'&&typeof b[0]==='number'&&k!=='txt') r[k]=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+    else r[k]=t<.5?a:b;});return r;}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function poseAt(fr,ms){const segs=fr.map(f=>TRANS+(f[1]||450)),tot=segs.reduce((a,b)=>a+b,0);let t=ms%tot,i=0;
+  while(t>segs[i]){t-=segs[i];i++}const hold=fr[i][1]||450;
+  if(t<=hold)return fr[i][0];return mix(fr[i][0],fr[(i+1)%fr.length][0],ease((t-hold)/TRANS));}
+const ANIMS=[];
+function mount(box,anim){box.innerHTML=svgShell(anim.pre);const svg=box.firstElementChild,g=svg.querySelector('.fg');
+  g.innerHTML=figInner(anim.frames[0][0]);ANIMS.push({svg,g,frames:anim.frames,t0:performance.now()});}
+let lastT=0;(function loop(now){if(now-lastT>40){lastT=now;
+  for(let i=ANIMS.length-1;i>=0;i--){const a=ANIMS[i];if(!a.svg.isConnected){ANIMS.splice(i,1);continue}
+    if(a.frames.length>1)a.g.innerHTML=figInner(poseAt(a.frames,now-a.t0));}}
+  requestAnimationFrame(loop)})(0);
+
+const P=(...o)=>Object.assign({},...o);
+function hb(x,y,s){s=s||[100,45];const mx=(s[0]+x)/2,my=(s[1]+y)/2+4;return{eL:[mx-10,my],hL:[x-5,y],eR:[mx+10,my],hR:[x+5,y],ball:[x,y]}}
+const ST={hd:[100,30],s:[100,45],h:[100,90],kL:[98,119],fL:[98,148],kR:[102,119],fR:[102,148]};
+const CH={eL:[88,60],hL:[96,64],eR:[112,60],hR:[104,64],ball:[100,64]};
+const stand=P(ST,CH);
+const g_lift=P(ST,CH,{kR:[114,100],fR:[106,124]}), g_liftL=P(ST,CH,{kL:[86,100],fL:[94,124],kR:[100,119],fR:[100,148]});
+const g_tap=P({hd:[118,50],s:[110,62],h:[100,94],kL:[100,121],fL:[100,148],kR:[84,110],fR:[72,116]},hb(128,140,[110,62]));
+const g_over=P(ST,{kR:[114,100],fR:[106,124]},{eL:[90,34],hL:[97,14],eR:[110,34],hR:[103,14],ball:[100,8]});
+const r_lie={hd:[42,138],s:[56,141],h:[110,143],eL:[56,146],hL:[78,146],kL:[138,145],fL:[166,146]};
+const r_up={hd:[42,110],s:[56,118],h:[110,126],eL:[56,146],hL:[78,146],kL:[138,136],fL:[166,146]};
+const r_side={hd:[50,94],s:[62,104],h:[112,124],eL:[62,126],hL:[62,146],kL:[140,135],fL:[168,146]};
+const r_sUp=P(r_side,{eR:[62,80],hR:[62,58],ball:[62,50]}), r_sOver=P(r_side,{eR:[46,84],hR:[30,76],ball:[22,72]});
+const b_sq={hd:[100,76],s:[100,92],h:[100,132],kL:[70,116],fL:[80,148],kR:[130,116],fR:[120,148]};
+const b_sqb=(x,y)=>P(b_sq,hb(x,y,[100,92]));
+const k_standF=P(ST,{eL:[118,48],hL:[136,50],eR:[118,52],hR:[136,54],ball:[146,52],kR:[98,119],fR:[98,148]});
+const k_squatF={hd:[104,56],s:[98,70],h:[80,112],kL:[114,114],fL:[104,148],kR:[114,114],fR:[104,148],eL:[120,72],hL:[140,74],eR:[120,76],hR:[140,78],ball:[150,76]};
+const ANIM={
+  storch:{frames:[[g_lift,1500],[g_liftL,1500]]},
+  brett:{pre:mat,frames:[[r_lie,500],[r_up,2200]]},
+  ballkreis:{frames:[[P(ST,hb(128,90)),60],[P(ST,hb(100,100)),60],[P(ST,hb(72,90)),60],[P(ST,hb(100,80)),60]]},
+  hocke:{frames:[[b_sqb(64,140),120],[b_sqb(100,144),40],[b_sqb(136,140),120],[b_sqb(100,144),40]]},
+  seit:{pre:mat,frames:[[r_sUp,450],[r_sOver,550]]},
+  knie:{frames:[[k_standF,450],[k_squatF,450]]},
+  pause:{frames:[[stand,800],[P(stand,{hd:[100,32]}),800]]}
+};
+/* Schiri-Zeichen (Frontansicht) */
+const REF={hd:[100,30],s:[100,45],h:[100,92],kL:[92,120],fL:[90,148],kR:[108,120],fR:[110,148]};
+const SIG={
+  schritte:{frames:[[P(REF,{eL:[80,66],hL:[96,60],eR:[120,66],hR:[106,72]}),80],[P(REF,{eL:[80,66],hL:[94,72],eR:[120,66],hR:[104,60]}),80]]},
+  doppel:{frames:[[P(REF,{eL:[80,62],hL:[86,50],eR:[120,72],hR:[116,86]}),150],[P(REF,{eL:[80,72],hL:[84,86],eR:[120,62],hR:[114,50]}),150]]},
+  timeout:{frames:[[P(REF,{eL:[84,40],hL:[78,24],eR:[116,40],hR:[96,22]}),400],[P(REF,{eL:[84,40],hL:[78,24],eR:[116,40],hR:[96,22]}),400]]},
+  zwei:{frames:[[P(REF,{eL:[84,66],hL:[88,88],eR:[118,30],hR:[122,10],txt:[130,16,'✌']}),600],[P(REF,{eL:[84,66],hL:[88,88],eR:[118,30],hR:[122,10],txt:[130,16,'✌']}),600]]},
+  passiv:{frames:[[P(REF,{eL:[84,66],hL:[88,88],eR:[124,40],hR:[124,18]}),600],[P(REF,{eL:[84,66],hL:[88,88],eR:[124,40],hR:[126,16]}),600]]}
+};
+
+/* ================= Spielfeld-Skizzen ================= */
+function court(inner){return `<svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg">
+<rect width="300" height="220" fill="#e9d2b0"/>
+<path d="M60,0 Q60,90 150,90 Q240,90 240,0" fill="#d8bf99" stroke="#fff" stroke-width="3"/>
+<path d="M25,0 Q25,135 150,135 Q275,135 275,0" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="9 7"/>
+<rect x="125" y="0" width="50" height="7" fill="#c8102e"/>${inner}</svg>`}
+const att=(n,x,y,ball)=>`<g data-n="${n}"><circle cx="${x}" cy="${y}" r="14" fill="#ff8a00" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y+5}" font-size="14" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">${n}</text>${ball?`<circle cx="${x+13}" cy="${y-11}" r="6" fill="#f5c542" stroke="#9a7200" stroke-width="1.5"/>`:''}</g>`;
+const def=(x,y)=>`<circle cx="${x}" cy="${y}" r="12" fill="#3ec1ff" stroke="#fff" stroke-width="2"/>`;
+const POS=[[5,150,180],[3,70,150],[9,230,150],[4,30,70],[7,270,70],[11,150,100]];
+function scene(ballN,defs){return court(defs.map(d=>def(d[0],d[1])).join('')+POS.map(p=>att(p[0],p[1],p[2],p[0]===ballN)).join(''))}
+
+/* ================= Bausteine ================= */
+// Countdown-Leiste
+function timerBar(box,sec,onEnd){box.insertAdjacentHTML('afterbegin','<div class="bar"><i></i></div>');const i=box.querySelector('.bar i');const t0=performance.now();let stop=false;
+  (function f(){if(stop)return;const r=1-(performance.now()-t0)/(sec*1000);i.style.width=Math.max(0,r*100)+'%';if(r<=0){onEnd();return}requestAnimationFrame(f)})();
+  return()=>{stop=true}}
+// Multiple-Choice-Runner
+function runQuiz(area,qs,o,done){o=o||{};let idx=0,ok=0,locked=false,stopT=null;
+  const tot=o.total?performance.now():0;
+  function show(){if(idx>=qs.length)return done(ok,qs.length);const q=qs[idx];locked=false;
+    if(q.o.length>2&&!q._m){const ord=shuffle(q.o.map((t,i)=>i));q.a=ord.indexOf(q.a);q.o=ord.map(i=>q.o[i]);q._m=1}
+    area.className='area plain';
+    area.innerHTML=`<div class="qhead"><span>Frage ${idx+1} / ${qs.length}</span><span>${ok} richtig</span></div><div id="qt"></div>
+      <div class="qtext">${q.q}</div>${q.svg?`<div class="qsvg">${q.svg}</div>`:''}${q.anim?'<div class="qsvg fig" id="qa"></div>':''}
+      <div class="opts">${q.o.map((t,i)=>`<button class="opt" data-i="${i}">${t}</button>`).join('')}</div><div class="why"></div>`;
+    if(q.anim)mount(area.querySelector('#qa'),q.anim);
+    if(o.per){stopT=timerBar(area.querySelector('#qt'),o.per,()=>answer(-1))}
+    area.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(+b.dataset.i));}
+  function answer(i){if(locked)return;locked=true;stopT&&stopT();const q=qs[idx];const bs=area.querySelectorAll('.opt');
+    bs[q.a].classList.add('ok');if(i===q.a){ok++;buzz(30)}else{if(i>=0)bs[i].classList.add('no');buzz([60,40,60])}
+    area.querySelector('.why').textContent=(i===-1?'⏱ Zu langsam! ':'')+(q.w||'');
+    setTimeout(()=>{idx++;show()},q.w?2200:1100);}
+  if(o.total){const wrap=document.createElement('div');area.before(wrap);stopT=null;
+    const stopAll=timerBar(wrap,o.total,()=>{idx=qs.length;locked=true;wrap.remove();done(ok,qs.length)});
+    const d0=done;done=(a,b)=>{stopAll();wrap.remove();d0(a,b)};}
+  show();}
+// Übungs-Runner
+function runExercise(area,rounds,done,api){area.className='area';area.style.minHeight='350px';
+  area.innerHTML=`<div class="center"><div class="fig" style="width:60%;max-width:230px" id="ef"></div><div class="mid" id="el">${rounds[0].l}</div><div class="big" id="et"></div></div>`;
+  mount($('#ef'),ANIM[rounds[0].a]);
+  const btn=api.button('Start',async()=>{btn.remove();
+    for(let c=3;c>0;c--){$('#et').textContent=c;await sleep(800);if(api.closed())return}
+    for(let r=0;r<rounds.length;r++){const R=rounds[r];$('#el').textContent=(R.pause?'Pause – gleich: ':'')+R.l;mount($('#ef'),ANIM[R.pause?'pause':R.a]);buzz(120);
+      for(let t=R.s;t>0;t--){$('#et').textContent=t;await sleep(1000);if(api.closed())return}}
+    buzz([100,60,100]);done();});}
+
+/* ================= Die 24 Türchen ================= */
+const T={B:['Bewegung','🏃','#fff','#c8102e'],Q:['Quiz','❓','#f5c542','#5a4300'],R:['Reaktion','⚡','#7fd3f5','#0c4a63'],X:['Rätsel','🧩','#9be29b','#1e5a1e']};
+const DOORS=[];
+const D=(type,title,intro,play)=>DOORS.push({type,title,intro,play});
+
+// 1 Farbblitz
+D('R','Farbblitz','Warte, bis das Feld grün wird – dann tippe so schnell du kannst! 3 Versuche, deine beste Zeit zählt.',(area,api)=>{
+  area.className='area dark';let tries=[],state='idle',t0=0,to=null;
+  const c=document.createElement('div');c.className='center';area.appendChild(c);
+  function ready(){state='wait';area.style.background='#c8102e';c.innerHTML=`<div class="mid">Warte …</div><div class="small">Versuch ${tries.length+1} / 3</div>`;
+    to=setTimeout(()=>{state='go';area.style.background='#2e9e4a';c.innerHTML='<div class="big">JETZT!</div>';t0=performance.now()},1500+Math.random()*2500);api.onClose(()=>clearTimeout(to));}
+  c.innerHTML='<div class="mid">Tippe hier zum Starten</div>';
+  area.onpointerdown=()=>{if(state==='idle')return ready();
+    if(state==='wait'){clearTimeout(to);state='idle';area.style.background='#2a2a2a';c.innerHTML='<div class="mid">Zu früh! 😅</div><div class="small">Tippe für neuen Versuch</div>';return}
+    if(state==='go'){const ms=Math.round(performance.now()-t0);tries.push(ms);state='idle';area.style.background='#2a2a2a';buzz(40);
+      if(tries.length>=3){const b=Math.min(...tries);area.onpointerdown=null;c.innerHTML=`<div class="big">${b} ms</div><div class="small">${tries.join(' · ')} ms</div>`;
+        api.finish(`Beste Reaktion: ${b} ms`,b,'low',' ms')}
+      else c.innerHTML=`<div class="big">${ms} ms</div><div class="small">Tippe für Versuch ${tries.length+1}</div>`;}};
+});
+// 2 Storch blind
+D('B','Storch blind','Ball vor die Brust, ein Knie hoch – und dann: Augen zu! Halte das Gleichgewicht, bis die Zeit um ist.',(area,api)=>
+  runExercise(area,[{l:'Rechtes Bein – Augen zu!',s:20,a:'storch'},{l:'Linkes Bein',s:5,pause:true},{l:'Linkes Bein – Augen zu!',s:20,a:'storch'}],()=>api.finish('Gleichgewicht gehalten – stark!'),api));
+// 3 Buchstabensalat
+D('X','Buchstabensalat','Hier sind Handball-Wörter durcheinandergeraten. Tippe die Buchstaben in der richtigen Reihenfolge!',(area,api)=>{
+  const W=[['ANWURF','So geht es nach einem Tor weiter'],['TORWART','Steht im Tor'],['ABWEHR','Verhindert Tore'],['KEMPA','Trick: Fangen und Werfen in der Luft'],['SPRUNGWURF','Der häufigste Wurf']];
+  let wi=0,t0=performance.now(),mist=0;area.className='area plain';
+  function word(){if(wi>=W.length){const s=Math.round((performance.now()-t0)/1000);return api.finish(`Alle 5 Wörter in ${s} Sekunden`,s,'low',' s')}
+    const [w,h]=W[wi];let pos=0;let sc;do{sc=shuffle(w.split(''))}while(sc.join('')===w);
+    area.innerHTML=`<div class="qhead"><span>Wort ${wi+1} / ${W.length}</span><span>Tipp: ${h}</span></div><div class="slots">${w.split('').map(()=>'<span></span>').join('')}</div><div class="letters">${sc.map(l=>`<button>${l}</button>`).join('')}</div>`;
+    const slots=area.querySelectorAll('.slots span');
+    area.querySelectorAll('.letters button').forEach(b=>b.onclick=()=>{if(b.textContent===w[pos]){slots[pos].textContent=b.textContent;b.classList.add('used');pos++;buzz(15);
+        if(pos===w.length){slots.forEach(s=>s.style.color='#2e9e4a');wi++;setTimeout(word,700)}}
+      else{mist++;b.classList.add('bad');buzz(80);setTimeout(()=>b.classList.remove('bad'),300)}});}
+  word();});
+// 4 Wahr oder falsch
+D('Q','Wahr oder falsch?','6 Aussagen, 30 Sekunden. Stimmt das – oder nicht?',(area,api)=>
+  runQuiz(area,shuffle([
+    {q:'Eine Handballmannschaft hat 7 Spieler auf dem Feld – mit Torwart.',o:['Wahr','Falsch'],a:0},
+    {q:'Der Torraum ist 9 Meter vom Tor entfernt.',o:['Wahr','Falsch'],a:1,w:'Die Torraumlinie ist 6 m entfernt. 9 m ist die gestrichelte Freiwurflinie.'},
+    {q:'Du darfst den Ball höchstens 3 Sekunden festhalten.',o:['Wahr','Falsch'],a:0},
+    {q:'Ein Handballtor ist 3 Meter breit und 2 Meter hoch.',o:['Wahr','Falsch'],a:0},
+    {q:'Feldspieler dürfen den Ball absichtlich mit dem Fuß spielen.',o:['Wahr','Falsch'],a:1},
+    {q:'Der Torwart darf den Ball im Torraum mit den Füßen abwehren.',o:['Wahr','Falsch'],a:0}
+  ]),{total:30},(ok,n)=>api.finish(`${ok} von ${n} richtig`,ok,'high',` / ${n}`)));
+// 5 Brett
+D('B','Brett-Countdown','Unterarmstütz: Körper gerade wie ein Brett. Halte durch, bis der Countdown bei 0 ist!',(area,api)=>
+  runExercise(area,[{l:'Unterarmstütz – Bauch fest!',s:30,a:'brett'}],()=>api.finish('30 Sekunden Brett – super!'),api));
+// 6 Torwart-Reflex
+D('R','Torwart-Reflex','Der Ball fliegt in eine Torecke – tippe ihn so schnell du kannst! Wie viele hältst du in 30 Sekunden?',(area,api)=>{
+  area.className='area dark';area.innerHTML=`<svg viewBox="0 0 300 220" style="width:100%;display:block"><rect width="300" height="220" fill="#2a2a2a"/><rect x="20" y="30" width="260" height="170" fill="#3a3a3a" stroke="#c8102e" stroke-width="10"/><rect x="20" y="30" width="260" height="170" fill="none" stroke="#fff" stroke-width="10" stroke-dasharray="20 20"/><g id="gb"></g><text id="gs" x="150" y="22" fill="#fff" font-size="16" font-weight="900" text-anchor="middle" font-family="sans-serif">Tippe zum Start</text></svg>`;
+  const g=area.querySelector('#gb'),txt=area.querySelector('#gs');let score=0,running=false,end=0,win=1200,cur=null,to=null;
+  const spots=[[60,70],[150,70],[240,70],[60,160],[150,160],[240,160]];
+  function next(){if(!running)return;if(performance.now()>end)return stop();const p=spots[Math.floor(Math.random()*6)];
+    g.innerHTML=`<circle cx="${p[0]}" cy="${p[1]}" r="26" fill="#f5c542" stroke="#9a7200" stroke-width="3"/>`;cur=g.firstChild;
+    cur.addEventListener('pointerdown',e=>{e.stopPropagation();if(!cur)return;score++;buzz(20);cur=null;g.innerHTML='';clearTimeout(to);win=Math.max(550,win-35);txt.textContent='Gehalten: '+score;to=setTimeout(next,250+Math.random()*350)});
+    to=setTimeout(()=>{cur=null;g.innerHTML='';to=setTimeout(next,200)},win);}
+  function stop(){running=false;g.innerHTML='';txt.textContent='Abpfiff! '+score+' gehalten';api.finish(`${score} Bälle gehalten`,score,'high',' Paraden')}
+  area.onpointerdown=()=>{if(running||end)return;running=true;end=performance.now()+30000;txt.textContent='Gehalten: 0';next()};
+  api.onClose(()=>{running=false;clearTimeout(to)});});
+// 7 Finde den Fehler
+D('X','Finde den Fehler','In diesem Bild stimmen 3 Dinge nicht! Tippe auf die Fehler.',(area,api)=>{
+  area.className='area plain';
+  const inner=`<rect x="125" y="0" width="50" height="7" fill="#c8102e"/><rect x="147" y="0" width="6" height="20" fill="#c8102e"/>
+   <circle cx="134" cy="14" r="10" fill="#5dd39e" stroke="#fff" stroke-width="2"/><circle cx="166" cy="14" r="10" fill="#5dd39e" stroke="#fff" stroke-width="2"/>
+   ${def(95,82)}${def(150,98)}${def(205,82)}${def(60,60)}${def(240,60)}${def(120,96)}
+   ${att(3,70,150)}${att(5,150,180,true)}${att(9,230,150)}${att(4,30,90)}${att(7,270,90)}${att(11,185,50)}`;
+  area.innerHTML=`<div class="qhead"><span>Gefunden: <b id="ff">0</b> / 3</span><span>Fehlversuche: <b id="fw">0</b></span></div><div class="qsvg" id="fs">${court(inner)}</div><div class="why" id="fy"></div>`;
+  const svg=area.querySelector('svg');const E=[[150,10,12,'Ein Tor hat keinen Mittelpfosten!'],[150,14,26,'Zwei Torhüter gleichzeitig? Nur einer darf ins Tor!'],[185,50,20,'Angreifer darf nicht im Torraum stehen!']];
+  const found=[false,false,false];let wrong=0;
+  svg.addEventListener('pointerdown',ev=>{const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const p=pt.matrixTransform(svg.getScreenCTM().inverse());
+    let hit=-1;
+    if(!found[0]&&Math.abs(p.x-150)<7&&p.y<24)hit=0;
+    else if(!found[1]&&(Math.hypot(p.x-134,p.y-14)<15||Math.hypot(p.x-166,p.y-14)<15))hit=1;
+    else if(!found[2]&&Math.hypot(p.x-185,p.y-50)<20)hit=2;
+    if(hit>=0){found[hit]=true;buzz(30);svg.insertAdjacentHTML('beforeend',`<circle cx="${E[hit][0]}" cy="${E[hit][1]}" r="${E[hit][2]+4}" fill="none" stroke="#c8102e" stroke-width="4"/>`);
+      $('#ff').textContent=found.filter(Boolean).length;$('#fy').textContent='✓ '+E[hit][3];
+      if(found.every(Boolean))setTimeout(()=>api.finish(`Alle Fehler gefunden – ${wrong} Fehlversuche`,wrong,'low',' Fehlversuche'),1200);}
+    else{wrong++;$('#fw').textContent=wrong;buzz(60);svg.insertAdjacentHTML('beforeend',`<text x="${p.x}" y="${p.y+6}" font-size="18" text-anchor="middle" fill="#888">✕</text>`)}});});
+// 8 Ballkreis-Turbo
+D('B','Ballkreis-Turbo','Wie viele Runden schaffst du den Ball in 30 Sekunden um deine Hüfte? Zähl laut mit!',(area,api)=>
+  runExercise(area,[{l:'Ball um die Hüfte – Turbo!',s:30,a:'ballkreis'}],()=>{
+    let n=15;area.innerHTML=`<div class="center"><div class="mid">Wie viele Runden?</div><div class="counter"><button id="cm">−</button><b id="cn">${n}</b><button id="cp">+</button></div></div>`;
+    $('#cm').onclick=()=>{n=Math.max(0,n-1);$('#cn').textContent=n};$('#cp').onclick=()=>{n++;$('#cn').textContent=n};
+    api.button('Eintragen',()=>api.finish(`${n} Runden in 30 Sekunden`,n,'high',' Runden'));},api));
+// 9 Wer ist anspielbar?
+D('Q','Wer ist anspielbar?','Du siehst den Ballführer (mit Ball). Wer ist frei? Tippe schnell die richtige Nummer – 7 Sekunden pro Bild!',(area,api)=>
+  runQuiz(area,[
+    {q:'Die 5 hat den Ball. Wer ist frei?',svg:scene(5,[[150,158],[85,135],[218,135],[48,82],[150,82],[200,112]]),o:['3','9','4','7'],a:3,w:'Die 7 auf Rechtsaußen hat keinen Gegenspieler.'},
+    {q:'Die 5 hat den Ball. Wer ist frei?',svg:scene(5,[[150,158],[218,135],[256,84],[48,82],[150,82],[195,112]]),o:['3','9','7','11'],a:0,w:'Die 3 im linken Rückraum steht frei.'},
+    {q:'Die 4 hat den Ball. Wer ist frei?',svg:scene(4,[[46,86],[85,135],[150,158],[218,135],[256,84],[105,105]]),o:['3','11','5','7'],a:1,w:'Die 11 am Kreis hat keinen Abwehrspieler bei sich.'},
+    {q:'Die 9 hat den Ball. Wer ist frei?',svg:scene(9,[[218,134],[256,84],[150,82],[48,82],[85,135],[110,108]]),o:['7','5','11','3'],a:1,w:'Die 5 in der Mitte steht frei – kurzer Pass!'}
+  ],{per:7},(ok,n)=>api.finish(`${ok} von ${n} richtig erkannt`,ok,'high',` / ${n}`)));
+// 10 Zahlen-Sprint
+D('R','Zahlen-Sprint','Tippe die Zahlen von 1 bis 20 so schnell wie möglich der Reihe nach an!',(area,api)=>{
+  area.className='area';let nx=1,t0=0;area.innerHTML=`<div class="grid4" style="grid-template-columns:repeat(5,1fr)">${shuffle([...Array(20)].map((_,i)=>i+1)).map(n=>`<button class="tile" style="font-size:20px">${n}</button>`).join('')}</div>`;
+  area.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(+b.textContent===nx){if(nx===1)t0=performance.now();b.classList.add('hit');nx++;buzz(10);
+      if(nx>20){const s=((performance.now()-t0)/1000).toFixed(1);api.finish(`Alle 20 Zahlen in ${s} Sekunden`,+s,'low',' s')}}
+    else if(!b.classList.contains('hit')){b.classList.add('bad');buzz(60);setTimeout(()=>b.classList.remove('bad'),300)}});});
+// 11 Trikotnummern-Rätsel
+D('X','Trikotnummern-Rätsel','Drei knifflige Rätsel rund um Rückennummern. Nimm dir Zeit zum Nachdenken!',(area,api)=>
+  runQuiz(area,[
+    {q:'Tims Nummer liegt zwischen 10 und 20. Sie ist gerade und durch 7 teilbar. Welche Nummer hat Tim?',o:['12','14','16','18'],a:1,w:'14 = 2 × 7'},
+    {q:'Ben und Lea haben zusammen die Nummern-Summe 15. Bens Nummer ist doppelt so groß wie Leas. Welche Nummer hat Ben?',o:['5','8','10','12'],a:2,w:'Lea hat 5, Ben 10 – zusammen 15.'},
+    {q:'Die Rückraumspieler tragen 3, 6, 12, 24 … Welche Nummer kommt als Nächstes?',o:['30','36','48','26'],a:2,w:'Jede Nummer wird verdoppelt: 24 × 2 = 48.'}
+  ],{},(ok,n)=>api.finish(`${ok} von ${n} Rätseln gelöst`,ok,'high',` / ${n}`)));
+// 12 Tiefe Hocke
+D('B','Tiefe Hocke','Geh tief in die Hocke, Fersen am Boden, und führe den Ball als „8“ um deine Füße.',(area,api)=>
+  runExercise(area,[{l:'Hocke + Ball-Achten',s:25,a:'hocke'},{l:'Runde 2',s:10,pause:true},{l:'Hocke + Ball-Achten',s:25,a:'hocke'}],()=>api.finish('Beweglich wie ein Profi!'),api));
+// 13 Schiri-Zeichen
+D('Q','Schiri-Zeichen','Was zeigt der Schiedsrichter an? Schau genau hin!',(area,api)=>
+  runQuiz(area,shuffle([
+    {q:'Was bedeutet dieses Zeichen?',anim:SIG.schritte,o:['Schrittfehler','Doppeldribbel','Auszeit','Tor'],a:0,w:'Die Unterarme drehen sich umeinander: zu viele Schritte.'},
+    {q:'Was bedeutet dieses Zeichen?',anim:SIG.doppel,o:['Stürmerfoul','Doppeldribbel','Zeitspiel','Einwurf'],a:1,w:'Die Hände prellen abwechselnd auf und ab: Doppeldribbel.'},
+    {q:'Was bedeutet dieses Zeichen?',anim:SIG.timeout,o:['Time-out (Auszeit)','Gelbe Karte','Abwurf','Siebenmeter'],a:0,w:'Die Hände bilden ein „T“: Time-out.'},
+    {q:'Was bedeutet dieses Zeichen?',anim:SIG.zwei,o:['2 Tore','2 Minuten Zeitstrafe','2. Halbzeit','Freiwurf'],a:1,w:'Arm hoch mit zwei Fingern: Zeitstrafe von 2 Minuten.'},
+    {q:'Was bedeutet dieses Zeichen?',anim:SIG.passiv,o:['Tor','Passives Spiel (Vorwarnung)','Abseits','Auswechseln'],a:1,w:'Erhobener Arm: Vorwarnzeichen für passives Spiel.'}
+  ]),{},(ok,n)=>api.finish(`${ok} von ${n} Zeichen erkannt`,ok,'high',` / ${n}`)));
+// 14 Pfeil-Wischer
+D('R','Pfeil-Wischer','20 Pfeile! Wische in die Pfeilrichtung – oder tippe den passenden Knopf. Falsch kostet 1 Sekunde.',(area,api)=>{
+  area.className='area dark';const A=['↑','→','↓','←'];let n=0,cur=0,t0=0,pen=0,sx=0,sy=0,run=false;
+  area.innerHTML='<div class="center"><div class="small" id="pc">Tippe zum Start</div><div class="big" id="pa" style="font-size:120px">➜</div></div>';
+  const box=document.createElement('div');box.className='pad';box.innerHTML='<span></span><button data-d="0">↑</button><span></span><button data-d="3">←</button><button data-d="2">↓</button><button data-d="1">→</button>';area.after(box);api.onClose(()=>box.remove());
+  function nxt(){cur=Math.floor(Math.random()*4);$('#pa').textContent=A[cur];$('#pc').textContent=`${n} / 20`}
+  function inp(d){if(!run){run=true;t0=performance.now();return nxt()}
+    if(d===cur){n++;buzz(10);if(n>=20){run=false;box.remove();const s=((performance.now()-t0)/1000+pen).toFixed(1);$('#pa').textContent='✓';api.finish(`20 Pfeile in ${s} Sekunden`,+s,'low',' s');return}nxt()}
+    else{pen++;buzz(80);area.classList.add('bad');setTimeout(()=>area.classList.remove('bad'),300)}}
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>inp(+b.dataset.d));
+  area.onpointerdown=e=>{sx=e.clientX;sy=e.clientY};
+  area.onpointerup=e=>{const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)<25){if(!run)inp(-1);return}
+    inp(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0))};});
+// 15 Spielstand-Rätsel
+D('X','Spielstand-Rätsel','Rechne mit! Drei Rätsel zu Spielständen.',(area,api)=>
+  runQuiz(area,[
+    {q:'Zur Halbzeit steht es 6:4 für den MTV. Endstand: 15:11. Wie viele Tore hat der MTV in der 2. Halbzeit geworfen?',o:['7','8','9','11'],a:2,w:'15 − 6 = 9 Tore.'},
+    {q:'Der MTV wirft in beiden Halbzeiten gleich viele Tore. Endstand: 18:12. Wie stand es für den MTV zur Pause?',o:['6','9','12','8'],a:1,w:'18 : 2 = 9.'},
+    {q:'Nach 10 Minuten steht es 3:2. Danach wirft der MTV alle 5 Minuten ein Tor, der Gegner keins mehr. Wie steht es nach 25 Minuten?',o:['5:2','6:2','7:2','6:3'],a:1,w:'In 15 Minuten 3 weitere Tore: 6:2.'}
+  ],{},(ok,n)=>api.finish(`${ok} von ${n} Rätseln gelöst`,ok,'high',` / ${n}`)));
+// 16 Seitstütz
+D('B','Seitstütz','Seitlich stützen, Hüfte oben, Ball in der oberen Hand langsam über den Kopf führen.',(area,api)=>
+  runExercise(area,[{l:'Seitstütz – rechte Seite',s:25,a:'seit'},{l:'Linke Seite',s:10,pause:true},{l:'Seitstütz – linke Seite',s:25,a:'seit'}],()=>api.finish('Rumpf aus Stahl!'),api));
+// 17 Torraum
+D('Q','Torraum: erlaubt?','Ist das erlaubt oder verboten? Du hast 8 Sekunden pro Situation.',(area,api)=>
+  runQuiz(area,shuffle([
+    {q:'Ein Angreifer springt VOR der Linie ab und wirft im Flug über dem Torraum.',o:['Erlaubt','Verboten'],a:0,w:'Wichtig ist, wo du abspringst – nicht wo du landest.'},
+    {q:'Ein Angreifer landet nach dem Wurf im Torraum. Der Ball war schon weg.',o:['Erlaubt','Verboten'],a:0,w:'Landen nach dem Wurf ist erlaubt.'},
+    {q:'Ein Abwehrspieler stellt sich in den Torraum, um besser zu verteidigen.',o:['Erlaubt','Verboten'],a:1,w:'Abwehren im Torraum ist verboten.'},
+    {q:'Ein Feldspieler holt den liegenden Ball aus dem Torraum.',o:['Erlaubt','Verboten'],a:1,w:'Ein Ball im Torraum gehört dem Torwart.'},
+    {q:'Der Torwart läuft mit dem Ball in der Hand aus dem Torraum heraus.',o:['Erlaubt','Verboten'],a:1,w:'Mit dem Ball in der Hand darf der Torwart den Torraum nicht verlassen.'}
+  ]),{per:8},(ok,n)=>api.finish(`${ok} von ${n} richtig`,ok,'high',` / ${n}`)));
+// 18 Trikot-Memory
+D('R','Trikot-Memory','Finde alle Trikot-Paare so schnell wie möglich!',(area,api)=>{
+  area.className='area';const nums=shuffle([4,7,9,11,13,23].flatMap(n=>[n,n]));let open=[],found=0,moves=0,t0=0,lock=false;
+  area.innerHTML=`<div class="grid4">${nums.map(n=>`<button class="tile back" data-n="${n}">${n}</button>`).join('')}</div>`;
+  area.querySelectorAll('.tile').forEach(b=>b.onclick=()=>{if(lock||!b.classList.contains('back'))return;if(!t0)t0=performance.now();
+    b.classList.remove('back');open.push(b);if(open.length<2)return;moves++;
+    if(open[0].dataset.n===open[1].dataset.n){open.forEach(x=>x.classList.add('hit'));open=[];found++;buzz(25);
+      if(found===6){const s=Math.round((performance.now()-t0)/1000);api.finish(`Alle Paare in ${s} s und ${moves} Zügen`,s,'low',' s')}}
+    else{lock=true;setTimeout(()=>{open.forEach(x=>x.classList.add('back'));open=[];lock=false},700)}});});
+// 19 Spielzug-Puzzle
+D('X','Spielzug-Puzzle','Bring die Schritte in die richtige Reihenfolge – tippe sie nacheinander an.',(area,api)=>{
+  const PZ=[['Gegenstoß',['Der Torwart hält den Ball.','Die Außen sprinten sofort nach vorn.','Der Torwart passt weit nach vorn.','Die Außenspielerin fängt im Lauf und wirft.']],
+            ['Kempa-Trick',['Der Kreisläufer startet zum Torraum.','Der Pass fliegt hoch über den Torraum.','Er springt vor der Linie ab und fängt in der Luft.','Er wirft, bevor er landet.']]];
+  let pi=0,mist=0;area.className='area plain';
+  function show(){if(pi>=PZ.length)return api.finish(mist?`Gelöst mit ${mist} Fehlern`:'Perfekt gelöst – 0 Fehler!',mist,'low',' Fehler');
+    const [name,steps]=PZ[pi];let nx=0;
+    area.innerHTML=`<div class="qhead"><span>Spielzug ${pi+1} / ${PZ.length}</span><span>${name}</span></div><div class="cards">${shuffle(steps.map((s,i)=>[s,i])).map(([s,i])=>`<button class="card" data-i="${i}">${s}</button>`).join('')}</div>`;
+    area.querySelectorAll('.card').forEach(b=>b.onclick=()=>{if(b.classList.contains('done'))return;
+      if(+b.dataset.i===nx){b.classList.add('done');b.innerHTML=`<span class="nr">${nx+1}</span>`+b.textContent;nx++;buzz(15);if(nx===4){pi++;setTimeout(show,900)}}
+      else{mist++;buzz(80);b.classList.add('bad');setTimeout(()=>b.classList.remove('bad'),300)}});}
+  show();});
+// 20 Signal-Storch
+D('B','Signal-Storch','Stell dich auf ein Bein, Ball vor der Brust. Die Farbe sagt dir, was du tun musst – 1 Minute lang!',(area,api)=>{
+  const IT=[{c:'#efb321',l:'Ball auf den Boden tippen',f:[[g_lift,400],[g_tap,400]]},{c:'#378add',l:'Ball hoch über den Kopf',f:[[g_lift,400],[g_over,600]]},{c:'#e24b4a',l:'Bein wechseln',f:[[g_lift,500],[g_liftL,500]]}];
+  area.className='area';area.style.minHeight='350px';area.innerHTML=`<div class="center" id="sc">${IT.map(i=>`<div style="display:flex;gap:10px;align-items:center;font-weight:700"><span style="width:28px;height:28px;border-radius:7px;background:${i.c}"></span>${i.l}</div>`).join('')}</div>`;
+  const btn=api.button('Start',async()=>{btn.remove();const c=$('#sc');
+    for(let n=3;n>0;n--){c.innerHTML=`<div class="big">${n}</div>`;await sleep(800);if(api.closed())return}
+    const end=performance.now()+60000;let last=-1;
+    while(performance.now()<end){if(api.closed())return;let k;do{k=Math.floor(Math.random()*3)}while(k===last);last=k;const it=IT[k];
+      area.style.background=it.c;c.innerHTML=`<div style="background:#fff;border-radius:14px;width:52%;max-width:200px" class="fig" id="sf"></div><div class="mid" style="color:#fff">${it.l}</div><div class="small" style="color:#fff">noch ${Math.ceil((end-performance.now())/1000)} s</div>`;
+      mount($('#sf'),{frames:it.f});buzz(60);await sleep(2800+Math.random()*1200);}
+    area.style.background='';api.finish('1 Minute Signal-Storch geschafft!');});});
+// 21 Geschichte
+D('Q','Handball-Geschichte','Drei Fragen aus der Geschichte des Handballs.',(area,api)=>
+  runQuiz(area,[
+    {q:'Früher wurde Handball auch draußen auf einem Fußballfeld gespielt („Feldhandball“). Wie viele Spieler hatte ein Team dort auf dem Feld?',o:['7','9','11','13'],a:2,w:'Feldhandball wurde mit 11 Spielern gespielt.'},
+    {q:'1936 war Handball zum ersten Mal bei den Olympischen Spielen dabei. In welcher Stadt?',o:['Paris','Berlin','London','Rom'],a:1},
+    {q:'Die deutsche Männer-Nationalmannschaft wurde im eigenen Land Weltmeister. In welchem Jahr?',o:['1998','2004','2007','2019'],a:2,w:'2007 – das „Wintermärchen“.'}
+  ],{},(ok,n)=>api.finish(`${ok} von ${n} richtig`,ok,'high',` / ${n}`)));
+// 22 Aufstellung merken
+D('R','Aufstellung merken','Präg dir 5 Sekunden lang ein, wer wo steht. Dann musst du die Spieler wiederfinden!',(area,api)=>{
+  const P6=[[30,80],[70,150],[150,175],[230,150],[270,80],[150,100]];const nums=shuffle([2,4,5,7,8,9,10,11,13,14,17,22]).slice(0,6);
+  const asks=shuffle([0,1,2,3,4,5]).slice(0,3);let ai=0,ok=0;area.className='area plain';
+  function draw(showN){return court(P6.map((p,i)=>`<g data-i="${i}"><circle cx="${p[0]}" cy="${p[1]}" r="17" fill="#ff8a00" stroke="#fff" stroke-width="2"/>${showN?`<text x="${p[0]}" y="${p[1]+6}" font-size="16" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">${nums[i]}</text>`:'<text x="'+p[0]+'" y="'+(p[1]+6)+'" font-size="16" font-weight="900" text-anchor="middle" fill="#fff">?</text>'}</g>`).join(''))}
+  area.innerHTML=`<div class="qhead"><span>Merk dir die Nummern!</span><span id="mt">5</span></div><div class="qsvg">${draw(true)}</div>`;
+  let s=5;const iv=setInterval(()=>{s--;const m=$('#mt');if(m)m.textContent=s;if(s<=0){clearInterval(iv);ask()}},1000);api.onClose(()=>clearInterval(iv));
+  function ask(){if(ai>=3)return api.finish(`${ok} von 3 richtig gemerkt`,ok,'high',' / 3');const target=asks[ai];
+    area.innerHTML=`<div class="qhead"><span>Frage ${ai+1} / 3</span><span>${ok} richtig</span></div><div class="qtext">Wo stand die Nummer ${nums[target]}?</div><div class="qsvg">${draw(false)}</div>`;
+    area.querySelectorAll('g[data-i]').forEach(g=>g.addEventListener('pointerdown',()=>{const i=+g.dataset.i;const c=g.querySelector('circle');
+      if(i===target){ok++;c.setAttribute('fill','#2e9e4a');buzz(30)}else{c.setAttribute('fill','#888');const rc=area.querySelectorAll('g[data-i] circle')[target];rc.setAttribute('fill','#2e9e4a');buzz(80)}
+      area.querySelectorAll('g[data-i]').forEach(x=>x.style.pointerEvents='none');ai++;setTimeout(ask,1000)}));}});
+// 23 Adventsmeister-Zirkel
+D('B','Adventsmeister-Zirkel','Vier Übungen hintereinander mit kurzen Pausen. Gib alles!',(area,api)=>
+  runExercise(area,[{l:'1 · Storch (ein Bein)',s:20,a:'storch'},{l:'2 · Kniebeugen',s:8,pause:true},{l:'2 · Kniebeugen',s:30,a:'knie'},{l:'3 · Brett',s:8,pause:true},{l:'3 · Brett',s:30,a:'brett'},{l:'4 · Tiefe Hocke',s:8,pause:true},{l:'4 · Tiefe Hocke + Achten',s:20,a:'hocke'}],()=>api.finish('Zirkel komplett – Adventsmeister!'),api));
+// 24 Quiz-Finale
+D('Q','Quiz-Finale','10 Fragen quer durch den Handball – 8 Sekunden pro Frage. Zeig, was du weißt!',(area,api)=>
+  runQuiz(area,shuffle([
+    {q:'Wie viele Schritte darfst du mit dem Ball in der Hand machen?',o:['2','3','4','5'],a:1},
+    {q:'Wie weit ist die Torraumlinie vom Tor entfernt?',o:['5 m','6 m','7 m','9 m'],a:1},
+    {q:'Von wo wird der Siebenmeter geworfen?',o:['Von der 7-m-Linie','Von der 9-m-Linie','Von der Mittellinie','Aus dem Torraum'],a:0},
+    {q:'Wie lange darfst du den Ball höchstens festhalten?',o:['1 Sekunde','3 Sekunden','5 Sekunden','10 Sekunden'],a:1},
+    {q:'Wie geht das Spiel nach einem Tor weiter?',o:['Mit Abwurf','Mit Anwurf','Mit Einwurf','Mit Siebenmeter'],a:1},
+    {q:'Wie viele Spieler stehen pro Team auf dem Feld (mit Torwart)?',o:['5','6','7','8'],a:2},
+    {q:'Wie breit ist ein Handballtor?',o:['2 m','3 m','4 m','5 m'],a:1},
+    {q:'Was ist ein Gegenstoß?',o:['Ein Foul','Ein schneller Angriff nach Ballgewinn','Ein Wurf vom Torwart','Eine Auszeit'],a:1},
+    {q:'Wer darf den Ball im Torraum berühren?',o:['Alle','Nur der Torwart','Nur die Abwehr','Niemand'],a:1},
+    {q:'Was zeigt der Schiri mit zwei erhobenen Fingern?',o:['2 Tore','2 Minuten Zeitstrafe','2. Halbzeit','2 Schritte'],a:1}
+  ]),{per:8},(ok,n)=>api.finish(`${ok} von ${n} richtig`,ok,'high',` / ${n}`)));
+
+
+/* ================= Ersetzte Türchen (statt Bewegung) ================= */
+const RD=(n,type,title,intro,play)=>{DOORS[n-1]={type,title,intro,play}};
+
+// 2 · 7m halten
+RD(2,'R','7m halten','Du bist im Tor! Achte auf die rote Blicklinie des Schützen – sie verrät die Ecke. Tippe die Ecke, bevor der Ball drin ist. Ab Wurf 6 täuscht der Schütze an!',(area,api)=>{
+  area.className='area dark';
+  const C=[[85,70],[215,70],[85,140],[215,140]];
+  area.innerHTML=`<svg viewBox="0 0 300 230" style="width:100%;display:block" id="sv7">
+    <rect width="300" height="230" fill="#2a2a2a"/>
+    <rect x="40" y="30" width="220" height="150" fill="#3a3a3a" stroke="#c8102e" stroke-width="9"/>
+    <rect x="40" y="30" width="220" height="150" fill="none" stroke="#fff" stroke-width="9" stroke-dasharray="18 18"/>
+    <line x1="150" y1="30" x2="150" y2="180" stroke="#555" stroke-dasharray="4 6"/><line x1="40" y1="105" x2="260" y2="105" stroke="#555" stroke-dasharray="4 6"/>
+    <g id="zones">${C.map((c,i)=>`<rect data-z="${i}" x="${i%2?150:40}" y="${i<2?30:105}" width="110" height="75" fill="#fff" opacity="0"/>`).join('')}</g>
+    <g id="aim"></g>
+    <g transform="translate(150,200)"><circle cx="0" cy="-22" r="8" fill="#fff" stroke="#1d1d1b" stroke-width="3"/><line x1="0" y1="-14" x2="0" y2="14" stroke="#fff" stroke-width="5"/><line x1="0" y1="-8" x2="-14" y2="4" stroke="#fff" stroke-width="4"/><line id="arm" x1="0" y1="-8" x2="16" y2="-20" stroke="#fff" stroke-width="4"/></g>
+    <g id="ball7"></g>
+    <text id="t7" x="150" y="20" font-size="15" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif">Tippe zum Start</text></svg>`;
+  const svg=$('#sv7'),aim=$('#aim'),bl=$('#ball7'),t7=$('#t7');let shot=0,saved=0,state='idle',target=-1,flyT=0,to=[];
+  const later=(f,ms)=>{const id=setTimeout(f,ms);to.push(id)};api.onClose(()=>to.forEach(clearTimeout));
+  const line=(i,op)=>`<line x1="166" y1="180" x2="${C[i][0]}" y2="${C[i][1]}" stroke="#ff3b3b" stroke-width="4" stroke-dasharray="8 6" opacity="${op}"/><circle cx="${C[i][0]}" cy="${C[i][1]}" r="10" fill="none" stroke="#ff3b3b" stroke-width="3" opacity="${op}"/>`;
+  function next(){if(shot>=10){state='done';t7.textContent=`${saved} von 10 gehalten!`;return api.finish(`${saved} von 10 Siebenmetern gehalten`,saved,'high',' / 10')}
+    shot++;state='wait';aim.innerHTML='';bl.innerHTML='';svg.querySelectorAll('#zones rect').forEach(r=>r.setAttribute('opacity',0));
+    t7.textContent=`Wurf ${shot} / 10 · gehalten: ${saved}`;target=Math.floor(Math.random()*4);
+    const fake=shot>5&&Math.random()<.75;let fk=(target+1+Math.floor(Math.random()*3))%4;
+    const speed=Math.max(380,820-shot*45);
+    later(()=>{ if(fake){aim.innerHTML=line(fk,.9);later(()=>{aim.innerHTML=line(target,1);state='go';shoot(speed)},420)}
+      else{aim.innerHTML=line(target,1);state='go';shoot(speed)}},700+Math.random()*800);}
+  function shoot(speed){later(()=>{const s0=performance.now();flyT=s0;
+      (function fly(){if(state==='done'||api.closed())return;const k=Math.min(1,(performance.now()-s0)/speed);
+        const x=166+(C[target][0]-166)*k,y=180+(C[target][1]-180)*k;bl.innerHTML=`<circle cx="${x}" cy="${y}" r="${12-4*k}" fill="#f5c542" stroke="#9a7200" stroke-width="2"/>`;
+        if(k<1&&state==='go')return requestAnimationFrame(fly);
+        if(state==='go'){state='res';buzz(80);t7.textContent='Tor! 😬';later(next,900)}})();},250);}
+  svg.addEventListener('pointerdown',ev=>{if(state==='idle'){next();return}
+    if(state!=='go')return;const z=ev.target.dataset&&ev.target.dataset.z;if(z==null)return;
+    state='res';const zr=svg.querySelector(`#zones rect[data-z="${z}"]`);zr.setAttribute('opacity',.35);
+    if(+z===target){saved++;buzz(30);t7.textContent='Gehalten! 🧤';zr.setAttribute('fill','#2e9e4a')}
+    else{buzz(80);t7.textContent='Falsche Ecke!';zr.setAttribute('fill','#c8102e')}
+    later(next,900);});});
+
+// 5 · Wortkette
+RD(5,'X','Wortkette','Handball-Wörter erscheinen nacheinander. Merk dir die Reihenfolge und tippe sie danach richtig an. Die Kette wird jedes Mal länger – wie weit kommst du?',(area,api)=>{
+  const POOL=['Anwurf','Kempa','Torwart','Abwehr','Gegenstoß','Sprungwurf','Siebenmeter','Kreisläufer','Rückraum','Außen','Freiwurf','Pfosten','Einwurf','Abwurf','Auszeit','Parade'];
+  let len=3,best=0;area.className='area plain';
+  async function round(){const seq=shuffle(POOL).slice(0,len);
+    area.innerHTML=`<div class="area" style="min-height:220px"><div class="center"><div class="small">Kette: ${len} Wörter</div><div class="big" id="wk" style="font-size:34px">Achtung …</div></div></div>`;
+    await sleep(900);for(const w of seq){if(api.closed())return;$('#wk').textContent=w;await sleep(950);$('#wk').textContent='';await sleep(220)}
+    if(api.closed())return;const opts=shuffle([...seq,...shuffle(POOL.filter(w=>!seq.includes(w))).slice(0,Math.min(4,Math.max(2,len-2)))]);let pos=0;
+    area.innerHTML=`<div class="qhead"><span>Tippe die ${len} Wörter in Reihenfolge</span><span id="wp">0 / ${len}</span></div><div class="cards" style="grid-template-columns:1fr 1fr">${opts.map(w=>`<button class="card" style="text-align:center">${w}</button>`).join('')}</div>`;
+    area.querySelectorAll('.card').forEach(b=>b.onclick=()=>{if(b.classList.contains('done'))return;
+      if(b.textContent===seq[pos]){b.classList.add('done');b.innerHTML=`<span class="nr">${pos+1}</span>`+b.textContent;pos++;$('#wp').textContent=`${pos} / ${len}`;buzz(15);
+        if(pos===len){best=len;len++;toast('Richtig! Nächste Kette: '+len+' Wörter');setTimeout(round,900)}}
+      else{buzz([80,40,80]);b.classList.add('bad');area.querySelectorAll('.card').forEach(x=>x.onclick=null);
+        setTimeout(()=>api.finish(best?`Längste Kette: ${best} Wörter`:'Noch keine Kette geschafft – probier es nochmal!',best,'high',' Wörter'),700)}});}
+  area.innerHTML='<div class="area" style="min-height:200px"><div class="center"><div class="mid">Bereit?</div><div class="small">Start mit 3 Wörtern</div></div></div>';
+  const b=api.button('Start',()=>{b.remove();round()});});
+
+// Saison-Daten aus nuLiga
+const TEAM='MTV Schwarmstedt';let SEASON=null;
+async function loadSeason(){if(SEASON)return SEASON;
+  try{const d=await (await fetch('https://semmikgs.github.io/public/mtv/daten.json',{cache:'no-cache'})).json();
+    const g=(d.spiele||[]).filter(s=>(s.heim||'').includes(TEAM)||(s.gast||'').includes(TEAM)).filter(s=>/^\s*\d+\s*:\s*\d+\s*$/.test(s.erg||''))
+      .map(s=>{const [a,b]=s.erg.split(':').map(Number);const home=s.heim.includes(TEAM);return{opp:home?s.gast:s.heim,own:home?a:b,them:home?b:a}});
+    SEASON={games:g,tab:d.tabelle||[]};}catch(e){SEASON={games:[],tab:[]}}
+  return SEASON;}
+const pInt=v=>{const m=String(v==null?'':v).match(/-?\d+/);return m?+m[0]:NaN};
+const numOpts=(c,min)=>{min=min==null?0:min;const s=new Set([c]);const d=shuffle([1,2,3,-1,-2,4,-3,5,6]);for(const x of d){if(s.size>=4)break;if(c<0||c+x>=min)s.add(c+x)}const o=shuffle([...s]);return{o:o.map(String),a:o.indexOf(c)}};
+function teamOpts(correct,season){const others=shuffle([...new Set([...season.games.map(g=>g.opp),...season.tab.map(t=>t.team)])].filter(t=>t!==correct&&!t.includes(TEAM))).slice(0,3);
+  const o=shuffle([correct,...others]);return{o,a:o.indexOf(correct)}}
+const FALLBACK=[
+  {q:'Wie viele Verteidiger stehen bei unserer 1:5-Abwehr vorne am 9-m?',o:['4','5','6','3'],a:1},
+  {q:'Wie viele Schritte darfst du mit dem Ball machen?',o:['2','3','4','5'],a:1},
+  {q:'Wie lange dauert eine Zeitstrafe?',o:['1 Minute','2 Minuten','3 Minuten','5 Minuten'],a:1}];
+function seasonQuiz(part){return async(area,api)=>{area.className='area plain';area.innerHTML='<div class="area" style="min-height:160px"><div class="center"><div class="mid">Lade unsere Spiele …</div></div></div>';
+  const S2=await loadSeason();if(api.closed())return;const g=S2.games,qs=[];
+  const wins=g.filter(x=>x.own>x.them),me=S2.tab.find(t=>(t.team||'').includes(TEAM));
+  if(part===1&&g.length){
+    if(wins.length){const hs=wins.slice().sort((a,b)=>(b.own-b.them)-(a.own-a.them)||b.own-a.own)[0];
+      qs.push({q:'Wie viele Tore haben wir bei unserem höchsten Sieg geworfen?',...numOpts(hs.own),w:`${hs.own}:${hs.them} gegen ${hs.opp} – unser höchster Sieg!`});
+      qs.push({q:'Gegen wen haben wir unseren höchsten Sieg gefeiert?',...teamOpts(hs.opp,S2),w:`${hs.own}:${hs.them} gegen ${hs.opp}.`});}
+    const mg=g.slice().sort((a,b)=>b.own-a.own)[0];
+    qs.push({q:'Was war unsere Rekordzahl an Toren in einem Spiel?',...numOpts(mg.own),w:`${mg.own} Tore gegen ${mg.opp}.`});
+    qs.push({q:'Wie viele Spiele haben wir bisher gewonnen?',...numOpts(wins.length),w:`${wins.length} Siege aus ${g.length} Spielen.`});
+    if(me&&!isNaN(pInt(me.rang)))qs.push({q:'Auf welchem Tabellenplatz stehen wir gerade?',...numOpts(pInt(me.rang),1),w:`Platz ${pInt(me.rang)} mit ${me.punkte} Punkten.`});}
+  if(part===2&&g.length){
+    const tot=g.reduce((s,x)=>s+x.own,0),ag=g.reduce((s,x)=>s+x.them,0);
+    qs.push({q:'Wie viele Tore haben wir in dieser Saison insgesamt geworfen?',...numOpts(tot),w:`${tot} Tore in ${g.length} Spielen.`});
+    const close=g.slice().sort((a,b)=>Math.abs(a.own-a.them)-Math.abs(b.own-b.them))[0];
+    qs.push({q:'Gegen wen war unser knappstes Spiel?',...teamOpts(close.opp,S2),w:`${close.own}:${close.them} gegen ${close.opp} – Nervenkitzel!`});
+    qs.push({q:'Wie hoch ist unsere Tordifferenz (eigene Tore minus Gegentore)?',...numOpts(tot-ag),w:`${tot} − ${ag} = ${tot-ag}`});
+    qs.push({q:'Wie viele Tore werfen wir im Schnitt pro Spiel (gerundet)?',...numOpts(Math.round(tot/g.length)),w:`${tot} : ${g.length} ≈ ${Math.round(tot/g.length)}`});
+    if(me&&!isNaN(pInt(me.punkte))){const pk=String(me.punkte).includes(':');qs.push({q:pk?'Wie viele Pluspunkte haben wir in der Tabelle?':'Wie viele Punkte haben wir in der Tabelle?',...numOpts(pInt(me.punkte)),w:`${me.punkte} Punkte – Platz ${pInt(me.rang)}.`});}}
+  if(!qs.length){toast('Keine Spieldaten erreichbar – Ersatzfragen');qs.push(...FALLBACK)}
+  runQuiz(area,qs,{},(ok,n)=>api.finish(`${ok} von ${n} richtig`,ok,'high',` / ${n}`));}}
+// 8 · Unsere Saison 1
+RD(8,'Q','Unsere Saison: Highlights','Wie gut kennst du unsere Saison? Fragen zu den echten Spielen der MTV-D-Jugend!',seasonQuiz(1));
+// 23 · Unsere Saison 2
+RD(23,'X','Unsere Saison: Zahlen-Rätsel','Jetzt wird gerechnet: Tore, Tordifferenz und Punkte aus unseren echten Spielen.',seasonQuiz(2));
+
+// 12 · Regel-Quiz 2
+RD(12,'Q','Regel-Quiz 2','Aus, Abwurf, Einwurf, Freiwurf – kennst du die Regeln? 10 Sekunden pro Frage.',(area,api)=>
+  runQuiz(area,shuffle([
+    {q:'Der Ball geht über die Seitenlinie ins Aus. Wie geht es weiter?',o:['Einwurf','Abwurf','Freiwurf','Anwurf'],a:0},
+    {q:'Ein Angreifer wirft den Ball über die Torauslinie neben das Tor. Wie geht es weiter?',o:['Einwurf','Abwurf durch den Torwart','Siebenmeter','Anwurf'],a:1},
+    {q:'Ein Abwehrspieler (nicht der Torwart) lenkt den Ball über die eigene Torauslinie. Was gibt es?',o:['Abwurf','Einwurf für den Angriff','Siebenmeter','Nichts'],a:1,w:'Einwurf von der Ecke für die angreifende Mannschaft.'},
+    {q:'Beim Einwurf muss …',o:['… ein Fuß auf der Seitenlinie stehen','… man im Feld stehen','… man springen','… der Ball geprellt werden'],a:0},
+    {q:'Wie weit muss die Abwehr beim Freiwurf vom Werfer weg sein?',o:['1 Meter','2 Meter','3 Meter','6 Meter'],a:2},
+    {q:'Ein Spieler wechselt falsch ein (Wechselfehler). Was passiert?',o:['Nichts','Gelbe Karte','2-Minuten-Strafe','Siebenmeter'],a:2},
+    {q:'Nach dem Vorwarnzeichen für passives Spiel – wie viele Pässe hat der Angriff noch höchstens?',o:['2','4','6','unbegrenzt'],a:1,w:'Nach dem Vorwarnzeichen sind höchstens 4 Pässe erlaubt.'},
+    {q:'Wann ist der Abwurf ausgeführt?',o:['Wenn der Torwart den Ball hat','Wenn der Ball die Torraumlinie überquert','Wenn der Schiri pfeift','Nach 3 Sekunden'],a:1}
+  ]),{per:10},(ok,n)=>api.finish(`${ok} von ${n} richtig`,ok,'high',` / ${n}`)));
+
+// 16 · Passfolge
+RD(16,'R','Passfolge','Der Ball wandert von Spieler zu Spieler. Merk dir die Passfolge und spiel sie nach! Jede Runde kommt ein Pass dazu.',(area,api)=>{
+  const P6=[[30,80],[70,150],[150,175],[230,150],[270,80],[150,100]],NR=[4,3,5,9,7,11];let seq=[],best=0,inp=0,state='idle';
+  area.className='area plain';
+  const draw=()=>court(P6.map((p,i)=>`<g data-i="${i}" style="cursor:pointer"><circle cx="${p[0]}" cy="${p[1]}" r="20" fill="#ff8a00" stroke="#fff" stroke-width="3"/><text x="${p[0]}" y="${p[1]+6}" font-size="16" font-weight="900" text-anchor="middle" fill="#fff" font-family="sans-serif" pointer-events="none">${NR[i]}</text></g>`).join(''));
+  area.innerHTML=`<div class="qhead"><span id="pf">Länge: –</span><span id="ps">Tippe Start</span></div><div class="qsvg">${draw()}</div>`;
+  const G=[...area.querySelectorAll('g[data-i]')];
+  const flash=(i,col,ms)=>{const c=G[i].querySelector('circle');c.setAttribute('fill',col);c.setAttribute('r',24);setTimeout(()=>{c.setAttribute('fill','#ff8a00');c.setAttribute('r',20)},ms)};
+  async function play(){state='show';$('#ps').textContent='Schau genau hin …';$('#pf').textContent='Länge: '+seq.length;await sleep(700);
+    for(const i of seq){if(api.closed())return;flash(i,'#f5c542',450);await sleep(700)}state='input';inp=0;$('#ps').textContent='Jetzt du!';}
+  function addRound(){let n;do{n=Math.floor(Math.random()*6)}while(seq.length&&n===seq[seq.length-1]);seq.push(n);play()}
+  G.forEach(g=>g.addEventListener('pointerdown',()=>{if(state!=='input')return;const i=+g.dataset.i;
+    if(i===seq[inp]){flash(i,'#2e9e4a',250);inp++;buzz(15);if(inp===seq.length){best=seq.length;state='wait';$('#ps').textContent='Richtig! ✓';setTimeout(addRound,800)}}
+    else{state='done';flash(i,'#c8102e',600);flash(seq[inp],'#2e9e4a',600);buzz([80,40,80]);setTimeout(()=>api.finish(`Längste Passfolge: ${best} Pässe`,best,'high',' Pässe'),900)}}));
+  const b=api.button('Start',()=>{b.remove();seq=[];for(let k=0;k<3;k++){let n;do{n=Math.floor(Math.random()*6)}while(seq.length&&n===seq[seq.length-1]);seq.push(n)}play()});});
+
+// 20 · Abwehr-Quiz 1:5
+RD(20,'Q','Abwehr-Quiz 1:5','Unsere 1:5-Abwehr: 5 Verteidiger vorne am 9-m, einer hinten am 6-m beim Kreisläufer. Weißt du, was zu tun ist? 10 Sekunden pro Frage.',(area,api)=>
+  runQuiz(area,shuffle([
+    {q:'Wie viele Verteidiger stehen bei unserer 1:5-Abwehr vorne am 9-m?',o:['4','5','6','3'],a:1,w:'5 Verteidiger vorne am 9-m, 1 hinten am 6-m.'},
+    {q:'Wo steht der eine Verteidiger hinten?',o:['Im Tor','Am 6-m in der Mitte beim Kreisläufer','An der Mittellinie','Auf Außen'],a:1},
+    {q:'Was ist die Aufgabe des hinteren Verteidigers am 6-m?',o:['Nach vorne zum Gegenstoß laufen','Den Kreisläufer decken und hinten absichern','Den Rückraum-Mitte decken','Den Torwart ersetzen'],a:1},
+    {q:'Der Ball wird von links nach rechts gepasst. Was macht die Abwehr?',o:['Alle bleiben stehen','Alle verschieben gemeinsam zur Ballseite','Nur der Torwart bewegt sich','Alle laufen zum Ball'],a:1},
+    {q:'Dein Gegenspieler bekommt vor dir am 9-m den Ball. Was tust du?',o:['Zurück an den 6-m laufen','Ihn sofort stören: Arme hoch, Wurf und Pass erschweren','Zur Seite gehen','Auf den Torwart warten'],a:1},
+    {q:'Der Ball ist weggepasst. Was tust du jetzt?',o:['Hinterherlaufen','Mitverschieben und die Lücke zum Nachbarn schließen','Stehen bleiben, wo du bist','Zum Kreisläufer laufen'],a:1},
+    {q:'Ein Angreifer läuft hinter dir zum Kreis. Was ist wichtig?',o:['Ihn festhalten','Ansagen und an den hinteren Verteidiger übergeben','Hinterherlaufen bis zum Tor','Ignorieren'],a:1},
+    {q:'Was bedeutet „ballorientiert“ verteidigen?',o:['Nur auf den eigenen Gegenspieler schauen','Sich nach dem Ball richten und dort helfen','Den Ball nie anschauen','Immer zum Tor zeigen'],a:1}
+]).slice(0,6),{per:10},(ok,n)=>api.finish(`${ok} von ${n} richtig`,ok,'high',` / ${n}`)));
+
+
+/* ================= Punkte ================= */
+const lin=(v,best,worst)=>Math.round(100*Math.max(0,Math.min(1,(worst-v)/(worst-best))));
+const SCORE={1:v=>lin(v,200,650),3:v=>lin(v,30,120),5:v=>Math.min(100,v*10),6:v=>Math.min(100,v*4),7:v=>Math.max(0,100-20*v),
+  10:v=>lin(v,10,40),14:v=>lin(v,12,40),16:v=>Math.min(100,v*10),18:v=>lin(v,15,60),19:v=>Math.max(0,100-15*v)};
+function doorPts(n){const st=S.d[n];if(!st)return 0;const b=S.best[n];let p=50;
+  if(b){const m=String(b.u||'').match(/\/\s*(\d+)/);if(m)p=Math.round(100*b.v/+m[1]);else if(SCORE[n])p=SCORE[n](b.v)}
+  return p+(st.star?20:0);}
+function totalPts(){let t=0;for(let n=1;n<=24;n++)t+=doorPts(n);return t+(S.best.torwand||0)*25;}
+function drawScore(){const svg=document.querySelector('.hall svg');if(!svg)return;let g=svg.querySelector('#scoreg');
+  if(!g){svg.insertAdjacentHTML('beforeend','<g id="scoreg"><rect x="232" y="160" width="96" height="44" rx="8" fill="#1d1d1b" opacity=".82"/><text x="280" y="175" font-size="9" font-weight="800" fill="#f5c542" text-anchor="middle" font-family="sans-serif" letter-spacing="2">PUNKTE</text><text id="scoretx" x="280" y="198" font-size="22" font-weight="900" fill="#fff" text-anchor="middle" font-family="sans-serif">0</text></g>');}
+  svg.querySelector('#scoretx').textContent=totalPts();}
+
+/* ================= Kalender-Ansicht ================= */
+const jersey=(fill,stroke)=>`<svg viewBox="0 0 100 100"><path d="M30,8 L42,4 Q50,13 58,4 L70,8 L94,26 L82,44 L72,37 L72,96 L28,96 L28,37 L18,44 L6,26 Z" fill="${fill}" stroke="${stroke}" stroke-width="3" stroke-linejoin="round"/><path d="M42,4 Q50,13 58,4" fill="none" stroke="${stroke}" stroke-width="3"/></svg>`;
+function render(){
+  const g=$('#grid');g.innerHTML='';
+  DOORS.forEach((d,i)=>{const n=i+1,[name,ic,fill,ink]=T[d.type],st=S.d[n],locked=n>TODAY;
+    const el=document.createElement('div');el.className='door'+(locked?' locked':'')+(n===TODAY&&!st?' today':'');
+    el.innerHTML=jersey(locked?'#e9e4e4':fill,locked?'#bbb':(d.type==='B'?'#c8102e':'#fff'))+
+      `<div class="num" style="color:${locked?'#aaa':ink}">${n}</div>`+(locked?'':`<div class="type">${st?'✓':ic}</div>`)+
+      (st&&st.star?'<div class="star">★</div>':'')+(st&&!st.star?'<div class="late">nachgeholt</div>':'');
+    el.onclick=()=>{if(locked&&checkDay())return;if(locked){const t=n-TODAY;toast(TODAY===0?`Türchen ${n} öffnet am ${n}. Dezember`:`Noch ${t} ${t===1?'Tag':'Tage'} Geduld!`);return}openDoor(n)};
+    g.appendChild(el);});
+  drawScore();const sc=starCount();$('#starlbl').textContent=`★ ${sc} / 24`;
+  $('#stars').innerHTML=[...Array(24)].map((_,i)=>`<b class="${S.d[i+1]&&S.d[i+1].star?'on':''}">★</b>`).join('');
+  const f=$('#finale'),open=TODAY>=24;f.className='finale'+(open?'':' locked');
+  f.innerHTML=`<div class="ic">🥅</div><div><b>Torwand-Finale ${open?'':'🔒'}</b><span>${open?`Du hast <b style="display:inline;font-size:13px">${Math.max(1,sc)} Schüsse</b> – jeder Stern ist ein Schuss!`:'Ab 24. Dezember · jeder Stern = ein Schuss'}${S.best.torwand!=null?` · Rekord: ${S.best.torwand} Treffer`:''}</span></div>`;
+  $('#note').style.display=TODAY===0?'block':'none';
+  $('#testnote').style.display=TEST?'block':'none';$('#testnote').textContent=`Testmodus: Heute ist der ${TODAY}. Dezember (Fortschritt wird getrennt gespeichert).`;
+}
+
+/* ================= Türchen-Fenster ================= */
+let session=0,cleanups=[];
+function closeSheet(){session++;cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[];$('#ov').classList.remove('show');$('#sheet').innerHTML='';render()}
+function openSheet(label,title,color){session++;cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[];
+  $('#sheet').innerHTML=`<div class="sh-top" style="background:${color||'var(--red)'}"><small>${label}</small><h2>${title}</h2><button class="x" id="cls" aria-label="Schließen">×</button></div><div class="sh-in" id="shin"></div>`;
+  $('#cls').onclick=closeSheet;$('#ov').classList.add('show');return $('#shin');}
+function openDoor(n){const d=DOORS[n-1],[name,ic]=T[d.type];const box=openSheet(`Türchen ${n} · ${ic} ${name}`,d.title);start();
+  function start(){const my=session;const prev=S.d[n],best=S.best[n];
+    box.innerHTML=`<p class="intro">${d.intro}</p><div class="area" id="area"></div><div id="btns"></div>
+      <div class="small" style="margin-top:10px;color:#777;text-align:center">${prev?(prev.star?'★ Stern schon gesammelt':'Nachgeholt – ohne Stern'):(n===TODAY||TODAY===99?(TODAY===99?'Nachholen – ohne Stern':'★ Heute gibt es einen Stern!'):'Verpasst – nachholen geht, aber ohne Stern')}${best!=null?' · Bestwert: '+best.v+best.u:''}</div>`;
+    const area=$('#area');
+    const api={closed:()=>my!==session,onClose:f=>cleanups.push(f),
+      button:(t,fn)=>{const b=document.createElement('button');b.className='go';b.textContent=t;b.onclick=fn;$('#btns').appendChild(b);return b},
+      finish:(txt,val,dir,unit)=>{if(my!==session)return;const before=totalPts();
+        const first=!S.d[n];if(first){S.d[n]={star:n===TODAY,t:Date.now()}}
+        let rec=false;if(val!=null){const b=S.best[n];if(!b||(dir==='low'?val<b.v:val>b.v)){S.best[n]={v:val,u:unit||''};rec=!!b}}
+        save();const gain=totalPts()-before;
+        setTimeout(()=>{if(my!==session)return;const st=S.d[n];
+          box.innerHTML=`<div class="res">${first&&st.star?'<div class="star">★</div>':'<div style="font-size:54px">🎉</div>'}<h3>${txt}</h3>
+            <p>${first?(st.star?'Du hast einen Stern gesammelt!':'Türchen nachgeholt – ohne Stern.'):(rec?'Neuer Rekord! 🔥':'Gut gemacht!')}</p>
+            <p style="font-weight:800;color:#c8102e;font-size:18px">${gain>0?'+'+gain+' Punkte':'Keine neuen Punkte – dein Bestwert zählt'}</p><p class="small">Türchen-Punkte: ${doorPts(n)} · Gesamt: ${totalPts()}</p>${S.best[n]?`<p class="small">Bestwert: ${S.best[n].v}${S.best[n].u}</p>`:''}</div>
+            <button class="go" id="rb">Zum Kalender</button><button class="go sec" id="ra">Nochmal spielen</button>`;
+          $('#rb').onclick=closeSheet;$('#ra').onclick=()=>{session++;cleanups.forEach(f=>{try{f()}catch(e){}});cleanups=[];start()};},900);}};
+    d.play(area,api);}}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')closeSheet()});
+
+/* ================= Torwand-Finale ================= */
+function openFinale(){if(TODAY<24){toast('Das Finale öffnet am 24. Dezember!');return}
+  const box=openSheet('Finale · 🥅','Torwand-Schießen','#1d1d1b');const my=session;let shots=Math.max(1,starCount()),hits=0,shot=0;
+  box.innerHTML=`<p class="intro">Jeder Stern ist ein Schuss! Tippe einmal, um die Höhe festzulegen, und noch einmal für die Seite. Triff die Löcher!</p>
+   <div class="area dark" id="tw"><svg viewBox="0 0 300 220" style="width:100%;display:block" id="tws">
+    <rect width="300" height="220" fill="#22324f"/>${[...Array(18)].map(()=>`<circle cx="${Math.random()*300}" cy="${Math.random()*60}" r="${1+Math.random()*1.5}" fill="#fff" opacity=".7"/>`).join('')}
+    <rect x="0" y="190" width="300" height="30" fill="#fff"/>
+    <rect x="35" y="30" width="230" height="160" fill="#c8102e" stroke="#fff" stroke-width="6"/>
+    <path d="M35,30 L265,30" stroke="#fff" stroke-width="10" stroke-dasharray="1 0"/><path d="M30,28 Q80,16 130,28 Q190,16 270,28 L270,34 L30,34Z" fill="#fff"/>
+    ${[[75,70],[225,70],[75,155],[225,155]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="22" fill="#111" stroke="#fff" stroke-width="3"/>`).join('')}
+    <text x="150" y="118" font-size="20" font-weight="900" fill="#fff" text-anchor="middle" font-family="sans-serif" opacity=".9">MTV</text>
+    <g id="aim"><line id="ah" x1="35" x2="265" y1="100" y2="100" stroke="#f5c542" stroke-width="3"/><line id="av" x1="150" x2="150" y1="30" y2="190" stroke="#f5c542" stroke-width="3" opacity="0"/></g>
+    <g id="balls"></g><text id="twt" x="150" y="210" font-size="15" font-weight="900" text-anchor="middle" fill="#c8102e" font-family="sans-serif"></text></svg></div>
+   <div class="small" style="text-align:center;margin-top:8px;color:#555" id="twi"></div>`;
+  const svg=$('#tws'),ah=$('#ah'),av=$('#av'),info=$('#twi'),twt=$('#twt');let phase=0,y=100,x=150,t0=performance.now(),speed=1;
+  const upd=()=>{twt.textContent=`Schuss ${Math.min(shot+1,shots)} / ${shots} · Treffer: ${hits}`;info.textContent=phase===0?'Tippe: Höhe festlegen':'Tippe: Seite festlegen – Schuss!'};upd();
+  (function loop(){if(my!==session)return;const t=(performance.now()-t0)/1000*speed;
+    if(phase===0){y=110+80*Math.sin(t*2.6);ah.setAttribute('y1',y);ah.setAttribute('y2',y)}
+    else if(phase===1){x=150+115*Math.sin(t*3.1);av.setAttribute('x1',x);av.setAttribute('x2',x)}
+    requestAnimationFrame(loop)})();
+  svg.addEventListener('pointerdown',()=>{if(phase===0){phase=1;t0=performance.now();av.setAttribute('opacity',1);upd();return}
+    if(phase!==1)return;phase=2;const hit=[[75,70],[225,70],[75,155],[225,155]].some(p=>Math.hypot(p[0]-x,p[1]-y)<20);
+    const b=document.createElementNS('http://www.w3.org/2000/svg','circle');b.setAttribute('r',12);b.setAttribute('fill','#f5c542');b.setAttribute('stroke','#9a7200');b.setAttribute('stroke-width',2);
+    $('#balls').appendChild(b);const s0=performance.now();
+    (function fly(){const k=Math.min(1,(performance.now()-s0)/450);b.setAttribute('cx',150+(x-150)*k);b.setAttribute('cy',215+(y-215)*k);b.setAttribute('r',16-6*k);
+      if(k<1)return requestAnimationFrame(fly);
+      if(hit){hits++;buzz([40,30,80]);b.setAttribute('fill','#2e9e4a');toast('TOR! ⚽')}else{buzz(60);b.setAttribute('opacity',.45)}
+      shot++;speed+=.08;
+      setTimeout(()=>{if(my!==session)return;if(shot>=shots){const rec=S.best.torwand==null||hits>S.best.torwand;if(rec)S.best.torwand=hits;save();
+          box.innerHTML=`<div class="res"><div style="font-size:60px">${hits?'🏆':'🎄'}</div><h3>${hits} von ${shots} Treffern!</h3><p style="font-weight:800;color:#c8102e">Rekord zählt: ${S.best.torwand||0} × 25 = ${(S.best.torwand||0)*25} Punkte · Gesamt: ${totalPts()}</p><p>${rec&&hits?'Neuer Rekord!':'Frohe Weihnachten!'}</p><p class="small">Frohe Weihnachten wünscht dein MTV-Trainerteam 🎄</p></div><button class="go" id="fb">Zum Kalender</button><button class="go sec" id="fa">Nochmal schießen</button>`;
+          $('#fb').onclick=closeSheet;$('#fa').onclick=openFinale;return}
+        phase=0;av.setAttribute('opacity',0);t0=performance.now();upd();},700);})();});}
+$('#finale').onclick=openFinale;
+
+/* Tageswechsel ohne Neuladen erkennen */
+function checkDay(){const t=calcToday();if(t===TODAY)return false;TODAY=t;render();if(t>=1&&t<=24)toast('Neues Türchen ist da! 🎄');return true}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()});
+window.addEventListener('focus',checkDay);window.addEventListener('pageshow',checkDay);
+setInterval(checkDay,30000);
+/* ================= Start ================= */
+const ss=$('#spsnow');for(let i=0;i<55;i++){const f=document.createElement('i');const s=3+Math.random()*6;f.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${4+Math.random()*6}s;animation-delay:${-Math.random()*8}s;opacity:${.5+Math.random()*.5}`;ss.appendChild(f);}
+const sp=$('#splash');const hideSp=()=>sp.classList.add('hide');setTimeout(hideSp,2600);sp.addEventListener('click',hideSp);
+const sn=$('#snow');for(let i=0;i<40;i++){const f=document.createElement('i');const s=2+Math.random()*5;
+  f.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${6+Math.random()*8}s;animation-delay:${-Math.random()*12}s;opacity:${.4+Math.random()*.5}`;sn.appendChild(f);}
+render();
+
+</script>
+</body>
+</html>

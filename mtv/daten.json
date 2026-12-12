@@ -13,6 +13,17 @@
   },
   {
    "rang": 2,
+   "team": "TSV Wietzendorf",
+   "spiele": "4",
+   "s": "3",
+   "u": "0",
+   "n": "1",
+   "tore": "130:74",
+   "diff": "+56",
+   "punkte": "6:2"
+  },
+  {
+   "rang": 3,
    "team": "JSG Örtzetal",
    "spiele": "4",
    "s": "3",
@@ -21,17 +32,6 @@
    "tore": "77:80",
    "diff": "-3",
    "punkte": "6:2"
-  },
-  {
-   "rang": 3,
-   "team": "TSV Wietzendorf",
-   "spiele": "3",
-   "s": "2",
-   "u": "0",
-   "n": "1",
-   "tore": "77:62",
-   "diff": "+15",
-   "punkte": "4:2"
   },
   {
    "rang": 4,
@@ -69,13 +69,13 @@
   {
    "rang": 7,
    "team": "MTV Soltau",
-   "spiele": "3",
+   "spiele": "4",
    "s": "0",
    "u": "0",
-   "n": "3",
-   "tore": "35:71",
-   "diff": "-36",
-   "punkte": "0:6"
+   "n": "4",
+   "tore": "47:124",
+   "diff": "-77",
+   "punkte": "0:8"
   }
  ],
  "spiele": [
@@ -220,7 +220,7 @@
    "location": "6379",
    "heim": "TSV Wietzendorf",
    "gast": "MTV Soltau",
-   "erg": "21:2"
+   "erg": "53:12"
   },
   {
    "datum": "13.12.2026",
@@ -568,5 +568,5 @@
    "adresse": "Lutterweg, 29320 Hermannsburg"
   }
  },
- "stand": "2026-12-12T11:39:35+00:00"
+ "stand": "2026-12-12T12:20:45+00:00"
 }

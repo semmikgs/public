@@ -1,15 +1,30 @@
 #!/usr/bin/env python3
 """Liest Tabelle, Spielplan und Hallen der MTV-mD-Staffel von nuLiga und schreibt mtv/daten.json.
 
-Wird von der GitHub Action .github/workflows/mtv.yml alle 30 Minuten ausgeführt.
+Sparsam: Die GitHub Action (.github/workflows/mtv.yml) startet das Skript regelmäßig, aber es ruft
+nuLiga nur ab, wenn es nötig ist (siehe faellig()):
+  - je einmal an den zwei Tagen vor einem eigenen Spiel: nur Spielplan (Terminänderungen)
+  - ca. 10 Minuten nach Spielende: nur Spielplan (Ergebnis), höchstens 3 Versuche
+  - am Spieltag abends: Tabelle + Spielplan
+  - sonst höchstens einmal pro Woche: Tabelle + Spielplan
+  - Hallen nur, wenn ein neuer Spielort auftaucht
+Was wann abgerufen wurde, steht in mtv/abruf.json. Bei einer Ablehnung (z. B. 403) wird 24 h pausiert.
+Aufruf mit --jetzt ruft sofort Tabelle und Spielplan ab (Handstart).
 """
-import json, os, re, sys, datetime
+import json, os, re, sys, time, datetime
+from zoneinfo import ZoneInfo
 from urllib.parse import quote
 import requests
 from bs4 import BeautifulSoup
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIEL = os.path.join(ROOT, "mtv", "daten.json")
+ZUSTAND = os.path.join(ROOT, "mtv", "abruf.json")
+BERLIN = ZoneInfo("Europe/Berlin")
+SPIELDAUER = datetime.timedelta(minutes=70)   # D-Jugend: 2 x 25 min + Pause + Puffer
+NACH_SPIEL = datetime.timedelta(minutes=10)
+ABENDS_AB = 20                                  # Uhr, Abendabruf am Spieltag
+WOCHE = datetime.timedelta(days=7)
 
 TEAM = "MTV Schwarmstedt"
 CHAMP = "HRLS 26/27"
@@ -19,10 +34,20 @@ URL_TABELLE = f"{BASIS}groupPage?championship={quote(CHAMP)}&group={GROUP}"
 URL_PLAN = f"{BASIS}groupPage?displayTyp=vorrunde&displayDetail=meetings&championship={quote(CHAMP)}&group={GROUP}"
 
 S = requests.Session()
-S.headers["User-Agent"] = "Mozilla/5.0 (MTV-mD-Infoseite)"
+# Ehrliche Kennung mit Kontaktadresse; wenige Abrufe, mit Pause dazwischen
+S.headers.update({
+    "User-Agent": "Mozilla/5.0 (compatible; MTV-Schwarmstedt-Infoseite/2.0; +https://semmikgs.github.io/public/mtv/)",
+    "Accept": "text/html,application/xhtml+xml",
+    "Accept-Language": "de-DE,de;q=0.9",
+})
+ABRUFE = 0
 
 
 def seite(url):
+    global ABRUFE
+    if ABRUFE:
+        time.sleep(8)
+    ABRUFE += 1
     r = S.get(url, timeout=30)
     r.raise_for_status()
     r.encoding = r.encoding or "utf-8"
@@ -188,15 +213,87 @@ def kalender(daten):
     print(f"{len(events)} Kalenderdateien geschrieben.")
 
 
-def main():
-    alt = {}
-    if os.path.exists(ZIEL):
-        with open(ZIEL, encoding="utf-8") as f:
-            alt = json.load(f)
+def lesen(pfad, ersatz):
+    if os.path.exists(pfad):
+        with open(pfad, encoding="utf-8") as f:
+            return json.load(f)
+    return ersatz
 
-    tab = tabelle(seite(URL_TABELLE))
-    plan = spielplan(seite(URL_PLAN))
-    print(f"Tabelle: {len(tab)} Zeilen, Spielplan: {len(plan)} Spiele")
+
+def eigene_spiele(daten):
+    """(nr, Anpfiff als datetime Berlin, hat Ergebnis) für alle Spiele des MTV."""
+    out = []
+    for sp in daten.get("spiele", []):
+        if not (wir(sp.get("heim")) or wir(sp.get("gast"))):
+            continue
+        try:
+            t, m, j = map(int, sp["datum"].split("."))
+            h, mi = map(int, sp["zeit"].split(":"))
+        except (KeyError, ValueError):
+            continue
+        erg = bool(re.match(r"^\d+\s*:\s*\d+", sp.get("erg") or ""))
+        out.append((sp["nr"], datetime.datetime(j, m, t, h, mi, tzinfo=BERLIN), erg))
+    return out
+
+
+def faellig(daten, zustand, jetzt):
+    """Welche Seiten sind jetzt dran? -> (Menge aus {"plan","tabelle"}, Merker für erledigt)"""
+    erledigt = set(zustand.get("erledigt", []))
+    seiten, merker = set(), []
+    heute = jetzt.date()
+    for nr, anpfiff, erg in eigene_spiele(daten):
+        tag = anpfiff.date()
+        # 1) an den zwei Tagen vor dem Spiel je einmal (ab 9 Uhr): Spielplan
+        for vorher in (2, 1):
+            if heute == tag - datetime.timedelta(days=vorher) and jetzt.hour >= 9:
+                k = f"vorab-{nr}-{tag}-{vorher}"
+                if k not in erledigt:
+                    seiten.add("plan"); merker.append(k)
+        # 2) ca. 10 Minuten nach Spielende: Spielplan (Ergebnis), höchstens 3 Versuche
+        ende = anpfiff + SPIELDAUER + NACH_SPIEL
+        if not erg and ende <= jetzt <= ende + datetime.timedelta(hours=3):
+            versuche = sum(1 for e in erledigt if e.startswith(f"ergebnis-{nr}-{tag}-"))
+            if versuche < 3:
+                seiten.add("plan"); merker.append(f"ergebnis-{nr}-{tag}-{versuche + 1}")
+        # 3) am Spieltag abends: Tabelle + Spielplan
+        if heute == tag and jetzt.hour >= ABENDS_AB and jetzt > ende:
+            k = f"abend-{tag}"
+            if k not in erledigt:
+                seiten |= {"plan", "tabelle"}; merker.append(k)
+    # 4) sonst höchstens einmal pro Woche alles
+    letzter = zustand.get("letzter_abruf")
+    if not letzter or jetzt - datetime.datetime.fromisoformat(letzter) >= WOCHE:
+        seiten |= {"plan", "tabelle"}; merker.append(f"woche-{heute}")
+    return seiten, merker
+
+
+def main():
+    alt = lesen(ZIEL, {})
+    zustand = lesen(ZUSTAND, {})
+    jetzt = datetime.datetime.now(BERLIN)
+
+    if "--jetzt" in sys.argv:
+        seiten, merker = {"plan", "tabelle"}, [f"hand-{jetzt:%Y-%m-%dT%H:%M}"]
+    else:
+        pause = zustand.get("pause_bis")
+        if pause and jetzt < datetime.datetime.fromisoformat(pause):
+            print(f"Pause nach Ablehnung bis {pause} – kein Abruf.")
+            return
+        seiten, merker = faellig(alt, zustand, jetzt)
+    if not seiten:
+        print("Nichts fällig – kein Abruf.")
+        return
+    print(f"Fällig: {', '.join(sorted(seiten))} ({', '.join(merker)})")
+
+    try:
+        plan = spielplan(seite(URL_PLAN)) if "plan" in seiten else alt.get("spiele", [])
+        tab = tabelle(seite(URL_TABELLE)) if "tabelle" in seiten else alt.get("tabelle", [])
+    except requests.HTTPError as e:
+        zustand["pause_bis"] = (jetzt + datetime.timedelta(hours=24)).isoformat(timespec="minutes")
+        zustand["letzter_fehler"] = f"{jetzt:%Y-%m-%d %H:%M} {e}"
+        speichern_zustand(zustand)
+        sys.exit(f"Abruf abgelehnt, 24 h Pause: {e}")
+    print(f"Tabelle: {len(tab)} Zeilen, Spielplan: {len(plan)} Spiele, Seitenabrufe: {ABRUFE}")
     if not tab and not plan:
         sys.exit("Nichts gelesen – Seitenstruktur geändert?")
 
@@ -209,6 +306,13 @@ def main():
         except Exception as e:
             print(f"  Halle {loc} fehlgeschlagen: {e}")
 
+    # Zustand: erledigte Merker (nur die der letzten 60 Tage behalten)
+    grenze = (jetzt - datetime.timedelta(days=60)).date().isoformat()
+    behalten = [e for e in zustand.get("erledigt", []) if (re.search(r"\d{4}-\d{2}-\d{2}", e) or [grenze])[0] >= grenze]
+    zustand.update({"erledigt": behalten + merker, "letzter_abruf": jetzt.isoformat(timespec="minutes")})
+    zustand.pop("pause_bis", None)
+    speichern_zustand(zustand)
+
     neu = {"tabelle": tab, "spiele": plan, "hallen": hallen}
     if all(alt.get(k) == v for k, v in neu.items()):
         print("Keine Änderung.")
@@ -220,6 +324,11 @@ def main():
         json.dump(neu, f, ensure_ascii=False, indent=1)
     print("daten.json aktualisiert.")
     kalender(neu)
+
+
+def speichern_zustand(z):
+    with open(ZUSTAND, "w", encoding="utf-8") as f:
+        json.dump(z, f, ensure_ascii=False, indent=1)
 
 
 if __name__ == "__main__":

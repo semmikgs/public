@@ -1,29 +1,35 @@
 #!/usr/bin/env python3
-"""Liest Tabelle, Spielplan und Hallen der MTV-mD-Staffel von nuLiga und schreibt mtv/daten.json.
+"""Liest Spielplan, Tabelle und Hallen der Staffel von nuLiga und schreibt daten.json (+ Kalenderdateien).
 
-Sparsam: Die GitHub Action (.github/workflows/mtv.yml) startet das Skript regelmäßig, aber es ruft
-nuLiga nur ab, wenn es nötig ist (siehe faellig()):
-  - je einmal an den zwei Tagen vor einem eigenen Spiel: nur Spielplan (Terminänderungen)
-  - ca. 10 Minuten nach Spielende: nur Spielplan (Ergebnis), höchstens 3 Versuche
-  - am Spieltag abends: Tabelle + Spielplan
-  - sonst höchstens einmal pro Woche: Tabelle + Spielplan
+Sparsam – das Skript wird oft gestartet, ruft nuLiga aber nur ab, wenn etwas fällig ist (faellig()):
+  - einmal am Tag, zu einer zufälligen Zeit zwischen 9 und 21 Uhr: Spielplan
+  - einmal nach einem eigenen Spiel, zufällig ca. 6–20 Minuten nach Spielende: Spielplan
+  - Tabelle nur, wenn im Spielplan neue Ergebnisse stehen (oder sie älter als 7 Tage ist)
   - Hallen nur, wenn ein neuer Spielort auftaucht
-Was wann abgerufen wurde, steht in mtv/abruf.json. Bei einer Ablehnung (z. B. 403) wird 24 h pausiert.
-Aufruf mit --jetzt ruft sofort Tabelle und Spielplan ab (Handstart).
+Vor dem Abruf wartet es zusätzlich zufällig bis zu 4 Minuten. Nach einer Ablehnung (z. B. 403) 24 h Pause.
+Was wann abgerufen wurde, steht in abruf.json im Zielordner.
+
+Aufruf:  python3 mtv_scrape.py [--ziel ORDNER] [--jetzt]
+  --ziel   Ordner für daten.json, abruf.json, kalender/ (Standard: mtv/ in diesem Repo; auf dem Server z. B. der Ordner der Infoseite)
+  --jetzt  sofort Spielplan und Tabelle abrufen (Handstart, ohne Wartezeit)
+Umgebung: INFO_URL = Adresse der Infoseite für die Kalendereinträge (Standard: GitHub-Seite)
 """
-import json, os, re, sys, time, datetime
+import json, os, re, sys, time, random, datetime
 from zoneinfo import ZoneInfo
 from urllib.parse import quote
 import requests
 from bs4 import BeautifulSoup
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ZIEL = os.path.join(ROOT, "mtv", "daten.json")
-ZUSTAND = os.path.join(ROOT, "mtv", "abruf.json")
+ORDNER = os.path.join(ROOT, "mtv")
+if "--ziel" in sys.argv:
+    ORDNER = os.path.abspath(sys.argv[sys.argv.index("--ziel") + 1])
+ZIEL = os.path.join(ORDNER, "daten.json")
+ZUSTAND = os.path.join(ORDNER, "abruf.json")
+INFO_URL = os.environ.get("INFO_URL", "https://semmikgs.github.io/public/mtv/")
 BERLIN = ZoneInfo("Europe/Berlin")
-SPIELDAUER = datetime.timedelta(minutes=70)   # D-Jugend: 2 x 25 min + Pause + Puffer
-NACH_SPIEL = datetime.timedelta(minutes=10)
-ABENDS_AB = 20                                  # Uhr, Abendabruf am Spieltag
+SPIELDAUER = datetime.timedelta(minutes=60)   # D-Jugend: 2 x 25 min + Pause
+TAG_VON, TAG_BIS = 9, 21                        # Uhr, Fenster für den täglichen Abruf
 WOCHE = datetime.timedelta(days=7)
 
 TEAM = "MTV Schwarmstedt"
@@ -36,7 +42,7 @@ URL_PLAN = f"{BASIS}groupPage?displayTyp=vorrunde&displayDetail=meetings&champio
 S = requests.Session()
 # Ehrliche Kennung mit Kontaktadresse; wenige Abrufe, mit Pause dazwischen
 S.headers.update({
-    "User-Agent": "Mozilla/5.0 (compatible; MTV-Schwarmstedt-Infoseite/2.0; +https://semmikgs.github.io/public/mtv/)",
+    "User-Agent": "Mozilla/5.0 (compatible; Schwarmstedt - MJD; +" + INFO_URL + ")",
     "Accept": "text/html,application/xhtml+xml",
     "Accept-Language": "de-DE,de;q=0.9",
 })
@@ -156,7 +162,7 @@ def kurz_halle(name):
 
 def kalender(daten):
     """Schreibt mtv/kalender/spiel-<nr>.ics je MTV-Spiel und mtv/kalender/alle.ics (abonnierbar)."""
-    ordner = os.path.join(ROOT, "mtv", "kalender")
+    ordner = os.path.join(ORDNER, "kalender")
     os.makedirs(ordner, exist_ok=True)
     stamp = re.sub(r"[-:]", "", daten["stand"][:19]) + "Z"
     events = {}
@@ -173,7 +179,7 @@ def kalender(daten):
         titel = f"Handball mD: {sp['heim']} – {sp['gast']}"
         if sp["erg"]:
             titel += f" ({sp['erg']})"
-        beschr = f"Anpfiff {sp['zeit']} Uhr\nRegionsliga D Süd, Spiel {sp['nr']}\nInfos: https://semmikgs.github.io/public/mtv/"
+        beschr = f"Anpfiff {sp['zeit']} Uhr\nRegionsliga D Süd, Spiel {sp['nr']}\nInfos: {INFO_URL}"
         f = "%Y%m%dT%H%M%S"
         events[sp["nr"]] = [
             "BEGIN:VEVENT",
@@ -236,38 +242,38 @@ def eigene_spiele(daten):
     return out
 
 
+def zufall(*schluessel):
+    """Gleichbleibender Zufall je Tag bzw. Spiel (jeder Lauf am selben Tag kommt auf dieselbe Zeit)."""
+    return random.Random("-".join(map(str, schluessel)) + "-schwarmstedt-mjd")
+
+
 def faellig(daten, zustand, jetzt):
-    """Welche Seiten sind jetzt dran? -> (Menge aus {"plan","tabelle"}, Merker für erledigt)"""
+    """Ist jetzt ein Abruf dran? -> (Menge {"plan"} oder leer, Merker für erledigt)"""
     erledigt = set(zustand.get("erledigt", []))
-    seiten, merker = set(), []
     heute = jetzt.date()
+    merker = []
+    # 1) einmal am Tag, zufällige Zeit im Fenster
+    start = datetime.datetime(heute.year, heute.month, heute.day, TAG_VON, tzinfo=BERLIN)
+    ziel = start + datetime.timedelta(minutes=zufall(heute, "tag").randint(0, (TAG_BIS - TAG_VON) * 60))
+    if jetzt >= ziel and f"tag-{heute}" not in erledigt:
+        merker.append(f"tag-{heute}")
+    # 2) einmal nach einem eigenen Spiel, zufällig 6–20 Minuten nach Spielende
     for nr, anpfiff, erg in eigene_spiele(daten):
-        tag = anpfiff.date()
-        # 1) an den zwei Tagen vor dem Spiel je einmal (ab 9 Uhr): Spielplan
-        for vorher in (2, 1):
-            if heute == tag - datetime.timedelta(days=vorher) and jetzt.hour >= 9:
-                k = f"vorab-{nr}-{tag}-{vorher}"
-                if k not in erledigt:
-                    seiten.add("plan"); merker.append(k)
-        # 2) ca. 10 Minuten nach Spielende: Spielplan (Ergebnis), höchstens 3 Versuche
-        ende = anpfiff + SPIELDAUER + NACH_SPIEL
-        if not erg and ende <= jetzt <= ende + datetime.timedelta(hours=3):
-            versuche = sum(1 for e in erledigt if e.startswith(f"ergebnis-{nr}-{tag}-"))
-            if versuche < 3:
-                seiten.add("plan"); merker.append(f"ergebnis-{nr}-{tag}-{versuche + 1}")
-        # 3) am Spieltag abends: Tabelle + Spielplan
-        if heute == tag and jetzt.hour >= ABENDS_AB and jetzt > ende:
-            k = f"abend-{tag}"
-            if k not in erledigt:
-                seiten |= {"plan", "tabelle"}; merker.append(k)
-    # 4) sonst höchstens einmal pro Woche alles
-    letzter = zustand.get("letzter_abruf")
-    if not letzter or jetzt - datetime.datetime.fromisoformat(letzter) >= WOCHE:
-        seiten |= {"plan", "tabelle"}; merker.append(f"woche-{heute}")
-    return seiten, merker
+        if erg or anpfiff.date() != heute:
+            continue
+        nach = anpfiff + SPIELDAUER + datetime.timedelta(minutes=zufall(heute, nr).randint(6, 20))
+        k = f"spiel-{nr}-{heute}"
+        if nach <= jetzt <= nach + datetime.timedelta(hours=2) and k not in erledigt:
+            merker.append(k)
+    return ({"plan"} if merker else set()), merker
+
+
+def ergebnisse(plan):
+    return {(sp.get("nr"), sp.get("erg")) for sp in plan if re.match(r"^\d+\s*:\s*\d+", sp.get("erg") or "")}
 
 
 def main():
+    os.makedirs(ORDNER, exist_ok=True)
     alt = lesen(ZIEL, {})
     zustand = lesen(ZUSTAND, {})
     jetzt = datetime.datetime.now(BERLIN)
@@ -283,11 +289,20 @@ def main():
     if not seiten:
         print("Nichts fällig – kein Abruf.")
         return
-    print(f"Fällig: {', '.join(sorted(seiten))} ({', '.join(merker)})")
+    print(f"Fällig: {', '.join(merker)}")
+    if "--jetzt" not in sys.argv:
+        time.sleep(random.randint(0, 240))
 
     try:
-        plan = spielplan(seite(URL_PLAN)) if "plan" in seiten else alt.get("spiele", [])
-        tab = tabelle(seite(URL_TABELLE)) if "tabelle" in seiten else alt.get("tabelle", [])
+        plan = spielplan(seite(URL_PLAN))
+        # Tabelle nur, wenn neue Ergebnisse da sind oder sie älter als eine Woche ist
+        alt_tab = zustand.get("tabelle_abruf")
+        tab_alt = not alt_tab or jetzt - datetime.datetime.fromisoformat(alt_tab) >= WOCHE
+        if "--jetzt" in sys.argv or tab_alt or ergebnisse(plan) != ergebnisse(alt.get("spiele", [])):
+            tab = tabelle(seite(URL_TABELLE))
+            zustand["tabelle_abruf"] = jetzt.isoformat(timespec="minutes")
+        else:
+            tab = alt.get("tabelle", [])
     except requests.HTTPError as e:
         zustand["pause_bis"] = (jetzt + datetime.timedelta(hours=24)).isoformat(timespec="minutes")
         zustand["letzter_fehler"] = f"{jetzt:%Y-%m-%d %H:%M} {e}"
@@ -316,7 +331,7 @@ def main():
     neu = {"tabelle": tab, "spiele": plan, "hallen": hallen}
     if all(alt.get(k) == v for k, v in neu.items()):
         print("Keine Änderung.")
-        if not os.path.exists(os.path.join(ROOT, "mtv", "kalender", "alle.ics")):
+        if not os.path.exists(os.path.join(ORDNER, "kalender", "alle.ics")):
             kalender(alt)
         return
     neu["stand"] = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")

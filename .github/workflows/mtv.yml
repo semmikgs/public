@@ -1,9 +1,10 @@
 name: MTV-Daten von nuLiga holen
-# Die Action startet oft, ruft nuLiga aber nur ab, wenn es nötig ist
-# (2 Tage vor einem eigenen Spiel, nach Spielende, am Spielabend, sonst wöchentlich) – siehe scripts/mtv_scrape.py.
+# Die Action startet oft, ruft nuLiga aber nur ab, wenn es nötig ist:
+# einmal täglich zu zufälliger Zeit und einmal kurz nach einem eigenen Spiel – siehe scripts/mtv_scrape.py.
+# Abschalten, sobald der Server abruft: Repo-Variable MTV_ABRUF = server (Settings → Secrets and variables → Actions → Variables).
 on:
   schedule:
-    - cron: "5,25,45 6-21 * * *"   # UTC; das Skript entscheidet, ob etwas fällig ist
+    - cron: "11,31,51 6-21 * * *"   # UTC; das Skript entscheidet, ob etwas fällig ist (Zufallszeit je Tag)
   workflow_dispatch:
     inputs:
       jetzt:
@@ -17,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   holen:
+    if: vars.MTV_ABRUF != 'server'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

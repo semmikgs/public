@@ -22,8 +22,9 @@ Description=Schwarmstedt - MJD: daten.json und Kalender aus der Datenbank schrei
 [Service]
 Type=oneshot
 User=<serverbenutzer>
-Environment=TW_NULIGA_DB=<wie beim nuLiga-Abruf von trainerwerk>
-Environment=INFO_URL=https://lehrkram.de/handball/mtv/
+# Verbindung NICHT in die Unit schreiben (für alle lesbar): eigene Leserolle (nur SELECT auf public.tw_nuliga_staffel),
+# Datei /etc/lehrkram/mjd-export.env mit TW_NULIGA_DB=… und INFO_URL=https://lehrkram.de/handball/mtv/, chmod 600
+EnvironmentFile=/etc/lehrkram/mjd-export.env
 ExecStart=/usr/bin/python3 /pfad/zu/public/scripts/mjd_export.py --ziel /srv/lehrkram/handball/mtv
 ```
 
@@ -45,7 +46,7 @@ WantedBy=timers.target
 3. Testen: `python3 mjd_export.py --ziel <ziel>` – schreibt nur, wenn sich `stand` in der Datenbank geändert hat.
 
 ## Ausgabe im Zielordner
-- `daten.json` – Tabelle, Spiele, Hallen, Stand (Ersatz für die Seite; trainerwerk liest `/handball/mtv/daten.json`)
+- `daten.json` – nur geschrieben, wenn der Stand in der Datenbank **neuer** ist. Tabelle, Spiele, Hallen, Stand (Ersatz für die Seite; trainerwerk liest `/handball/mtv/daten.json`)
 - `kalender/alle.ics` (abonnierbar), `kalender/spiel-<nr>.ics` – gleiche UIDs wie bisher, Abos laufen weiter.
   Kalender-Abos holen nur diese Dateien vom eigenen Server und lösen **nie** einen nuLiga-Abruf aus.
 - `abruf.json` aus der alten Version wird nicht mehr gebraucht (kann gelöscht werden).

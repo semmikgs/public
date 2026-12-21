@@ -39,8 +39,10 @@ def kalender(daten):
     stamp = re.sub(r"[-:]", "", str(daten["stand"])[:19]) + "Z"
     events = {}
     for sp in daten["spiele"]:
-        if not (wir(sp["heim"]) or wir(sp["gast"])):
+        if not (wir(sp.get("heim")) or wir(sp.get("gast"))):
             continue
+        if not re.fullmatch(r"[0-9A-Za-z-]{1,20}", str(sp.get("nr") or "")):
+            continue                                     # Spielnummer geht in den Dateinamen
         try:
             t, m, j = map(int, sp["datum"].split("."))
             h, mi = map(int, sp["zeit"][:5].split(":"))
@@ -114,9 +116,10 @@ def main():
     pfad = os.path.join(ORDNER, "daten.json")
     try:
         with open(pfad, encoding="utf-8") as f:
-            if json.load(f).get("stand") == stand:
-                return                                   # unverändert: nichts tun
-    except (OSError, ValueError):
+            alt = json.load(f).get("stand") or ""
+        if datetime.datetime.fromisoformat(alt) >= datetime.datetime.fromisoformat(stand):
+            return                                       # nicht neuer: nichts tun
+    except (OSError, ValueError, TypeError):
         pass
     if not isinstance(daten.get("spiele"), list) or not daten["spiele"]:
         print("Datensatz ohne Spiele – vorhandene Dateien bleiben.")

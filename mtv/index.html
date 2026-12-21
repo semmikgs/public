@@ -193,12 +193,11 @@
 </header>
 
 <main id="app">
-  <div class="karte lade"><div class="kreis"></div>Lade aktuelle Daten von nuLiga …</div>
+  <div class="karte lade"><div class="kreis"></div>Lade aktuelle Spieldaten …</div>
 </main>
 
 <footer>
-  Daten: <a id="quelle" href="#" target="_blank" rel="noopener">nuLiga HVNB (offizielle Seite)</a><br>
-  <a id="aktion" href="#" target="_blank" rel="noopener" style="color:var(--leise)">Trainer: Daten jetzt abrufen</a>
+  Daten: <a id="quelle" href="#" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">nuLiga HVNB (offizielle Seite)</a><br>
 </footer>
 
 <script>
@@ -214,9 +213,22 @@ const URL_TABELLE = CONFIG.basis + "groupPage?championship=" + encodeURIComponen
 const URL_SPIELPLAN = CONFIG.basis + "groupPage?displayTyp=vorrunde&displayDetail=meetings&championship=" + encodeURIComponent(CONFIG.championship) + "&group=" + CONFIG.group;
 document.getElementById("quelle").href = URL_TABELLE;
 
-/* Daten kommen aus daten.json – eine GitHub Action holt sie alle 30 Minuten von nuLiga */
+/* Daten: auf lehrkram.de aus dem gemeinsamen nuLiga-Datensatz (wie Teamseite/trainerwerk). Der Aufruf zählt als
+   „jemand schaut“ – nur dann holt der Server bei Bedarf neue Daten von nuLiga (sparsam, nie nach Zeitplan).
+   Ersatz: daten.json (vom Server aus denselben Daten geschrieben, ohne eigenen nuLiga-Abruf). */
 const URL_DATEN = "daten.json";
-const URL_AKTION = "https://github.com/semmikgs/public/actions/workflows/mtv.yml";
+const API = { api: location.origin, key: "sb_publishable_2IKhZPx5TxakrvJ4HjC0sT_l_j3Mfn2" };
+async function ausDatensatz() {
+  const r = await fetch(API.api + "/rest/v1/rpc/mtvteam_gruppe", {
+    method: "POST", cache: "no-store",
+    headers: { apikey: API.key, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ p_gruppe: CONFIG.group, p_team: CONFIG.team })
+  });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  const t = await r.json();
+  if (!t || !t.daten || !Array.isArray(t.daten.spiele)) throw new Error("keine Daten");
+  return Object.assign({ tabelle: [], hallen: {} }, t.daten, { stand: t.stand });
+}
 
 /* ---------- kleine Helfer ---------- */
 const speicher = {
@@ -383,9 +395,13 @@ async function laden() {
   knopf.disabled = true; knopf.textContent = "…";
   const gespeichert = speicher.get("mtv_daten");
   try {
-    const r = await fetch(URL_DATEN + "?t=" + Date.now(), { cache: "no-store" });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const d = await r.json();
+    let d;
+    try { d = await ausDatensatz(); }
+    catch (e) {
+      const r = await fetch(URL_DATEN + "?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      d = await r.json();
+    }
     d.spiele.forEach(s => s.zeitpunkt = zeitpunkt(s));
     daten = d;
     speicher.set("mtv_daten", daten);
@@ -397,14 +413,13 @@ async function laden() {
     } else {
       document.getElementById("app").innerHTML =
         '<section class="karte"><div class="leer">Die Daten konnten gerade nicht geladen werden (' + esc(e.message) + ').<br><br>' +
-        '<a class="knopf" style="display:block" href="' + URL_TABELLE + '" target="_blank" rel="noopener">Offizielle nuLiga-Seite öffnen</a></div></section>';
+        '<a class="knopf" style="display:block" href="' + URL_TABELLE + '" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Offizielle nuLiga-Seite öffnen</a></div></section>';
     }
   } finally {
     knopf.disabled = false; knopf.textContent = "↻ Neu";
   }
 }
 
-document.getElementById("aktion").href = URL_AKTION;
 document.getElementById("neu").onclick = laden;
 laden();
 </script>

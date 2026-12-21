@@ -1,50 +1,51 @@
-# Abruf der Spieldaten auf dem Server (Schwarmstedt - MJD)
+# Spieldaten „Schwarmstedt - MJD“ auf dem Server (ab 21.12.2026)
 
-Das Skript `scripts/mtv_scrape.py` läuft auf dem Heimserver genauso wie auf GitHub. Es ruft nuLiga nur ab, wenn etwas fällig ist:
-einmal täglich zu einer zufälligen Zeit zwischen 9 und 21 Uhr und einmal ca. 6–20 Minuten nach Ende eines eigenen Spiels.
-Die Tabelle nur bei neuen Ergebnissen. Nach einer Ablehnung 24 h Pause. Kennung: `Schwarmstedt - MJD`.
+**Kein eigener nuLiga-Abruf mehr.** Die MJD-Seite `/handball/mtv/` nutzt denselben nuLiga-Datensatz wie Teamseite,
+trainerwerk und Anwesenheit (`public.tw_nuliga_staffel`, Gruppe 489105). Geholt wird er nur vom Bedarfs-Abruf von
+trainerwerk (`trainerwerk/server/nuliga/abruf.py`, Regel-Modus `bedarf`): nur wenn jemand die Daten aktiv aufruft,
+und nur wenn nötig. Die Seite selbst ruft `mtvteam_gruppe('489105', 'MTV Schwarmstedt')` auf – das zählt als Aufruf.
 
-## Einrichten
+Voraussetzung: Die MJD steht als Team auf der Teamseite (`/handball/teams/verwaltung.html`, Link der Staffel, Team „MTV Schwarmstedt“).
 
-1. Pakete: `python3-requests` und `python3-bs4` (oder `pip install requests beautifulsoup4`).
-2. Repo `semmikgs/public` holen (wie die anderen Repos, `main`, öffentlich).
-3. Zielordner, aus dem Caddy `/handball/mtv/` ausliefert, z. B. `/srv/lehrkram/handball/mtv/`.
-   Beim ersten Mal die vorhandenen Daten übernehmen: `cp public/mtv/daten.json public/mtv/abruf.json <ziel>/` und `cp -r public/mtv/kalender <ziel>/`.
-4. systemd-Dienst und Zeitplan (alle 20 Minuten prüfen; das Skript entscheidet selbst, ob es abruft):
+## Umstellen (einmalig)
+
+1. Alten Abruf abschalten und entfernen:
+   `systemctl disable --now mjd-abruf.timer && rm /etc/systemd/system/mjd-abruf.{timer,service} && systemctl daemon-reload`
+   (`scripts/mtv_scrape.py` gibt es nicht mehr.)
+2. Neues Ausgabe-Skript `scripts/mjd_export.py` – liest **nur die Datenbank**, ruft nuLiga nie ab, schreibt nur bei neuem Stand:
 
 ```ini
-# /etc/systemd/system/mjd-abruf.service
+# /etc/systemd/system/mjd-export.service
 [Unit]
-Description=Spieldaten Schwarmstedt - MJD (nuLiga, nur wenn fällig)
-After=network-online.target
+Description=Schwarmstedt - MJD: daten.json und Kalender aus der Datenbank schreiben (kein nuLiga-Abruf)
 
 [Service]
 Type=oneshot
 User=<serverbenutzer>
+Environment=TW_NULIGA_DB=<wie beim nuLiga-Abruf von trainerwerk>
 Environment=INFO_URL=https://lehrkram.de/handball/mtv/
-ExecStart=/usr/bin/python3 /pfad/zu/public/scripts/mtv_scrape.py --ziel /srv/lehrkram/handball/mtv
+ExecStart=/usr/bin/python3 /pfad/zu/public/scripts/mjd_export.py --ziel /srv/lehrkram/handball/mtv
 ```
 
 ```ini
-# /etc/systemd/system/mjd-abruf.timer
+# /etc/systemd/system/mjd-export.timer
 [Unit]
-Description=Spieldaten Schwarmstedt - MJD prüfen
+Description=Schwarmstedt - MJD: Ausgabe aus der Datenbank aktualisieren (nur lokal)
 
 [Timer]
-OnCalendar=*-*-* 07..22:00/20
-RandomizedDelaySec=300
+OnCalendar=*:0/5
 Persistent=false
 
 [Install]
 WantedBy=timers.target
 ```
 
-`systemctl daemon-reload && systemctl enable --now mjd-abruf.timer`
+`systemctl daemon-reload && systemctl enable --now mjd-export.timer`
 
-5. Testen: `python3 mtv_scrape.py --ziel <ziel> --jetzt` (ruft sofort ab). Protokoll: `journalctl -u mjd-abruf`.
-6. Der GitHub-Abruf (`.github/workflows/mtv.yml`) ist entfernt (21.12.2026, Wunsch Ole): Auf GitHub läuft kein Zeitplan mehr.
+3. Testen: `python3 mjd_export.py --ziel <ziel>` – schreibt nur, wenn sich `stand` in der Datenbank geändert hat.
 
 ## Ausgabe im Zielordner
-- `daten.json` – Tabelle, Spiele, Hallen (liest die Infoseite und trainerwerk unter `/handball/mtv/daten.json`)
-- `kalender/alle.ics`, `kalender/spiel-<nr>.ics`
-- `abruf.json` – wann was abgerufen wurde, Pause nach Ablehnung
+- `daten.json` – Tabelle, Spiele, Hallen, Stand (Ersatz für die Seite; trainerwerk liest `/handball/mtv/daten.json`)
+- `kalender/alle.ics` (abonnierbar), `kalender/spiel-<nr>.ics` – gleiche UIDs wie bisher, Abos laufen weiter.
+  Kalender-Abos holen nur diese Dateien vom eigenen Server und lösen **nie** einen nuLiga-Abruf aus.
+- `abruf.json` aus der alten Version wird nicht mehr gebraucht (kann gelöscht werden).

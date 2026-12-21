@@ -42,8 +42,7 @@ WantedBy=timers.target
 `systemctl daemon-reload && systemctl enable --now mjd-abruf.timer`
 
 5. Testen: `python3 mtv_scrape.py --ziel <ziel> --jetzt` (ruft sofort ab). Protokoll: `journalctl -u mjd-abruf`.
-6. **Läuft es auf dem Server, GitHub abschalten:** Repo-Variable `MTV_ABRUF` = `server` in `semmikgs/public`
-   (Settings → Secrets and variables → Actions → Variables). Sonst rufen beide ab.
+6. Der GitHub-Abruf (`.github/workflows/mtv.yml`) ist entfernt (21.12.2026, Wunsch Ole): Auf GitHub läuft kein Zeitplan mehr.
 
 ## Ausgabe im Zielordner
 - `daten.json` – Tabelle, Spiele, Hallen (liest die Infoseite und trainerwerk unter `/handball/mtv/daten.json`)
